@@ -1,0 +1,15 @@
+{
+  "name": "deepfind",
+  "owner": {
+    "name": "DeepFind",
+    "url": "https://deepfind.com"
+  },
+  "description": "DeepFind's plugin for Claude Code: check recorded failed attempts before an experiment.",
+  "plugins": [
+    {
+      "name": "deepfind",
+      "source": "./",
+      "description": "Checks DeepFind's records of failed attempts before an experiment, cites any that bear on it, and drafts a record when a run fails."
+    }
+  ]
+}

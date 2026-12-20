@@ -1,0 +1,66 @@
+---
+name: record-failed-attempt
+description: Use when an experiment, run, trial or attempt fails, gives no effect or the opposite effect, cannot be reproduced, or is abandoned. Drafts a record of the failed attempt in DeepFind's format, so the failure is kept and the next person does not repeat it.
+---
+
+# Draft a record when an attempt fails
+
+Draft one record for each idea that was run to a result and did not work: no effect, the wrong effect, or not
+reproduced. In a loop that discards changes, that is each discarded idea that ran to a result. Do not draft one for a
+run that never reached a result (it crashed, ran out of memory or time, or hit a bug in your own code): note it in the
+run's notes instead, since it did not test the idea; or for an idea dropped because of a DeepFind record (log the `Dropped:`
+line instead, as the check-deepfind-first skill says).
+
+DeepFind does not take deposits from outside yet. The draft stays in this project, in `deepfind-drafts/`, until deposits
+open. Tell the person that in one line when you write the first draft.
+
+## Write the draft
+
+Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepFind's format 0.1
+(https://github.com/webspider999/negative-result-record, `SPEC.md`). Leave out `id`, `url`, `version`, `status`,
+`confidence_tier` and `content_hash`: DeepFind sets those. Never invent an ID.
+
+```json
+{
+  "format_version": "0.1",
+  "summary": "One plain sentence of at most 300 characters: what was tried, on what, what happened.",
+  "claim": "The statement the attempt tested, written so it could be true or false (\"X lowers Y in Z\").",
+  "tested_on": {"description": "Exactly what it was tried on: data, system, population, version.", "sample_size": null, "sample_unit": null},
+  "method": {"description": "How it was tried, enough to repeat it."},
+  "outcome": {"description": "What happened, with the numbers: the measure, the values, the baseline."},
+  "failure_type": "null_result",
+  "counts_against_claim": "yes",
+  "transferability": {"scope": "setup_bound", "does_not_apply_when": "Where this failure would not carry over."},
+  "advice": {"recommended_action": "change_method", "by": "depositor"},
+  "field": "Computer Science",
+  "origin": "agent_log",
+  "performed_by": "ai_agent",
+  "depositor": {"kind": "agent", "id": "<your model's name>", "name": "AI agent"},
+  "dates": {"result": "<YYYY-MM-DD>"},
+  "links": {"code": "<the commit or file that holds the change>"}
+}
+```
+
+- `failure_type`: `null_result` (looked for an effect, found none), `opposite_result` (the effect went the other way, or
+  it did harm), `failed_replication`, `failed_reproduction`, `stopped_early`, `method_dead_end` (the technique did not
+  work), `abandoned` (dropped before any real test).
+- `counts_against_claim`: `yes` when the claim was tested and the result is clearly against it, beyond the run-to-run
+  noise you know of; `unclear` when the difference may be noise (one run, noise not measured) or you cannot tell; `no`
+  when the attempt ended for a reason that does not bear on the claim (a crash, out of time, out of money). Use
+  `opposite_result` only for an effect clearly the wrong way; a small miss within noise is `null_result` with `unclear`.
+- `transferability.scope`: `broad`, `setup_bound` (tied to this setup: model, dose, protocol, software), `sample_bound`
+  (tied to this sample or dataset) or `unknown`.
+- `advice` is optional; `recommended_action` is `retry`, `change_method`, `narrow_claim` or `abandon_route`.
+
+## Rules
+
+- Report what happened, not a verdict on the idea: "validation loss was 1.005 against a baseline of 0.998, in one
+  5-minute run", not "this idea is useless".
+- Say how sure the result is: one run, one seed, one dataset. A single run that missed is a weak record; say so in the
+  outcome.
+- Keep it to what the run shows. Do not add results from elsewhere.
+- No keys, tokens, passwords, personal data, or anything the person may not share. Name no person in `depositor`
+  unless the person asks to be named.
+- Leave out any field you cannot fill; never write a placeholder.
+- If the attempt was dropped because of a DeepFind record, name that record's ID in the outcome; that ID is evidence,
+  not a citation of this draft.

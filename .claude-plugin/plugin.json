@@ -1,0 +1,25 @@
+{
+  "name": "deepfind",
+  "displayName": "DeepFind",
+  "version": "0.1.0",
+  "description": "Checks DeepFind's records of failed attempts before an experiment, cites any that bear on it, and drafts a record when a run fails.",
+  "author": {
+    "name": "DeepFind",
+    "url": "https://deepfind.com"
+  },
+  "homepage": "https://deepfind.com/ai",
+  "license": "LicenseRef-All-Rights-Reserved",
+  "keywords": [
+    "research",
+    "negative results",
+    "failed attempts",
+    "experiments",
+    "clinical trials"
+  ],
+  "network": {
+    "hosts": [
+      "deepfind.com"
+    ]
+  },
+  "icon": "./.claude-plugin/icon.png"
+}
