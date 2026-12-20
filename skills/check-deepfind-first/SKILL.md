@@ -22,8 +22,9 @@ The `deepfind` connector in this plugin has two tools:
 1. **Name what you are about to test.** The treatment, method or intervention, and what it is tested on (a condition,
    a population, a dataset). Write them as plain names, not a question.
 2. **Search.** Call `deepfind_search` with the treatment alone and with the condition alone. When a search lists
-   nothing, try the other names the registry may use: the generic name of a drug, a broader or narrower condition ("Stroke" for "Acute Ischemic Stroke", "Metastatic Breast Cancer" for "Breast Cancer"). When the idea is in
-   a field DeepFind does not cover yet (machine learning, for example), one search of its main name is enough: report
+   nothing, try the other names the registry may use: the generic name of a drug, a broader or narrower condition
+   ("Stroke" for "Acute Ischemic Stroke", "Metastatic Breast Cancer" for "Breast Cancer"). When the idea is in a field
+   DeepFind does not cover yet (machine learning, for example), one search of its main name is enough: report
    that DeepFind holds no record of it and go on.
 3. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
    was tested on, the method, the outcome, how far it holds, whether it counts against its claim, and every known problem
@@ -35,9 +36,9 @@ The `deepfind` connector in this plugin has two tools:
    claim: no`) says nothing about whether the idea works. A trial stopped early has not by that shown that a treatment
    fails: read why it stopped.
 5. **Tell the person, before running anything.** For each record that bears on the plan, give its ID exactly as written,
-   the link from its `Cite:` line, and one plain line: what was tried, on what, what happened, and whether it counts against its claim.
-   Mention any known problem. Do not turn a record into a verdict: write "a phase 3 trial of ancrod in acute ischemic stroke was
-   stopped for futility (DF000000000971)", not "ancrod does not work".
+   the link from its `Cite:` line, and one plain line: what was tried, on what, what happened, and whether it counts
+   against its claim. Mention any known problem. Do not turn a record into a verdict: write "a phase 3 trial of ancrod
+   in acute ischemic stroke was stopped for futility (DF000000000971)", not "ancrod does not work".
 6. **When a record shows the same idea already failed under the same setup**, propose dropping or changing the idea, and
    say which record it rests on. If the person has told you to run on your own (an overnight loop, for example), drop it
    yourself and log the decision where the run keeps its notes (its log or notes file; if it has none,
@@ -53,6 +54,5 @@ The `deepfind` connector in this plugin has two tools:
 
 Cite a record by its ID and the link in its `Cite:` line, exactly as written: that link names the version you read.
 The plain link, `https://deepfind.com/r/<ID>`, always leads to the record's current version. Never shorten, renumber or
-invent an ID. An ID that starts with
-`DF9` is a draft, never issued: never cite it. Records are CC BY 4.0: anyone may share and adapt them, commercial use
+invent an ID. An ID that starts with `DF9` is a draft, never issued: never cite it. Records are CC BY 4.0: anyone may share and adapt them, commercial use
 included, if they credit each record by its ID and link, link the licence, and say if they changed it.

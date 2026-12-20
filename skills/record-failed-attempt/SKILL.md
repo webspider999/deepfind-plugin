@@ -6,10 +6,13 @@ description: Use when an experiment, run, trial or attempt fails, gives no effec
 # Draft a record when an attempt fails
 
 Draft one record for each idea that was run to a result and did not work: no effect, the wrong effect, or not
-reproduced. In a loop that discards changes, that is each discarded idea that ran to a result. Do not draft one for a
-run that never reached a result (it crashed, ran out of memory or time, or hit a bug in your own code): note it in the
-run's notes instead, since it did not test the idea; or for an idea dropped because of a DeepFind record (log the `Dropped:`
-line instead, as the check-deepfind-first skill says).
+reproduced. In a loop that discards changes, that is each discarded idea that ran to a result.
+
+Draft no record for:
+
+- a run that never reached a result (it crashed, ran out of memory or time, or hit a bug in your own code): it did not
+  test the idea, so note it in the run's notes;
+- an idea dropped because of a DeepFind record: log the `Dropped:` line instead, as the check-deepfind-first skill says.
 
 DeepFind does not take deposits from outside yet. The draft stays in this project, in `deepfind-drafts/`, until deposits
 open. Tell the person that in one line when you write the first draft.
@@ -46,7 +49,7 @@ Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepF
   work), `abandoned` (dropped before any real test).
 - `counts_against_claim`: `yes` when the claim was tested and the result is clearly against it, beyond the run-to-run
   noise you know of; `unclear` when the difference may be noise (one run, noise not measured) or you cannot tell; `no`
-  when the attempt ended for a reason that does not bear on the claim (a crash, out of time, out of money). Use
+  when a study ended for a reason that does not bear on the claim (out of money, staff or participants). Use
   `opposite_result` only for an effect clearly the wrong way; a small miss within noise is `null_result` with `unclear`.
 - `transferability.scope`: `broad`, `setup_bound` (tied to this setup: model, dose, protocol, software), `sample_bound`
   (tied to this sample or dataset) or `unknown`.
@@ -62,5 +65,4 @@ Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepF
 - No keys, tokens, passwords, personal data, or anything the person may not share. Name no person in `depositor`
   unless the person asks to be named.
 - Leave out any field you cannot fill; never write a placeholder.
-- If the attempt was dropped because of a DeepFind record, name that record's ID in the outcome; that ID is evidence,
-  not a citation of this draft.
+- If a DeepFind record bore on an attempt that was run anyway, name that record's ID and link in the outcome.
