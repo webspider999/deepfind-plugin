@@ -9,7 +9,7 @@
     {
       "name": "deepfind",
       "source": "./",
-      "description": "Checks DeepFind's records of failed attempts before an experiment, cites any that bear on it, and drafts a record when a run fails."
+      "description": "Checks this project's own failed attempts and DeepFind's records before an experiment, reports every record that bears on it with its ID, and has a separate curator draft a record when a run fails."
     }
   ]
 }

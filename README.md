@@ -6,15 +6,19 @@ when a run of its own fails.
 
 It adds:
 
-- the DeepFind connector, `https://deepfind.com/mcp`: two read-only tools, `deepfind_search` (records listed for a
-  treatment or condition) and `deepfind_get_record` (one record in full, with its known problems);
-- the skill `check-deepfind-first`: before each experiment, search, read every record that may bear on the plan, tell the
-  person with each record's ID and link, and drop or change an idea that a record shows already failed under the same
-  setup, logging the record's ID;
-- the skill `record-failed-attempt`: when a run fails, draft a record in DeepFind's format in `deepfind-drafts/`.
+- the DeepFind connector, `https://deepfind.com/mcp`: two read-only tools, `deepfind_search` (records listed for the names
+  in a question: a treatment, a condition, or an approach's own words) and `deepfind_get_record` (one record in full, with
+  its known problems);
+- the skill `check-deepfind-first`: before each experiment, read the project's own failed attempts, then DeepFind's; adopt
+  or reject each record that bears on the plan, in a table, with the reason; report the records under four headings
+  (ruled out, as tested; started, never tested; outside a failure's limits; no record), each with its ID; and drop an idea
+  that a record shows already failed under the same setup, logging the record's ID;
+- the skill `record-failed-attempt` and the agent `failure-curator`: when a run fails, a separate agent that reads only
+  the run's own files drafts a record in DeepFind's format in `deepfind-drafts/`.
 
-DeepFind's records today are mostly clinical trials that stopped early, from ClinicalTrials.gov. A search that lists
-nothing says nothing about whether an idea was tried. DeepFind does not take deposits from outside yet: drafts stay in
+DeepFind's records today are clinical trials that stopped early, from ClinicalTrials.gov, and a few software and
+machine-learning dead ends from the Null Registry. A search that lists nothing says nothing about whether an idea was
+tried. DeepFind does not take deposits from outside yet: drafts stay in
 your project.
 
 ## Install

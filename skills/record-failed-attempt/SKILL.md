@@ -17,6 +17,16 @@ Draft no record for:
 DeepFind does not take deposits from outside yet. The draft stays in this project, in `deepfind-drafts/`, until deposits
 open. Tell the person that in one line when you write the first draft.
 
+## Who writes the draft
+
+Not you, the agent that ran the attempt. Start the `failure-curator` agent (this plugin's) with only the attempt's own
+files: the change that was tried (its diff or commit), the run's log or output, the run's notes, and this skill. It reads
+those, writes the draft, and stops. Do not edit its claim, outcome or answer; if you think it is wrong, say so to the
+person beside the draft. A curator that has not seen your reasoning cannot carry your hopes for the idea into the record.
+
+If you cannot start an agent here, write the draft yourself from those same files only, and say in the outcome that the
+agent that ran the attempt wrote it.
+
 ## Write the draft
 
 Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepFind's format 0.1
@@ -30,7 +40,7 @@ Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepF
   "claim": "The statement the attempt tested, written so it could be true or false (\"X lowers Y in Z\").",
   "tested_on": {"description": "Exactly what it was tried on: data, system, population, version.", "sample_size": null, "sample_unit": null},
   "method": {"description": "How it was tried, enough to repeat it."},
-  "outcome": {"description": "What happened, with the numbers: the measure, the values, the baseline."},
+  "outcome": {"description": "What happened, with the numbers: the measure, the values, the baseline. Failure layer: method. Reproducibility: one run, one seed."},
   "failure_type": "null_result",
   "counts_against_claim": "yes",
   "transferability": {"scope": "setup_bound", "does_not_apply_when": "Where this failure would not carry over."},
@@ -54,6 +64,11 @@ Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepF
 - `transferability.scope`: `broad`, `setup_bound` (tied to this setup: model, dose, protocol, software), `sample_bound`
   (tied to this sample or dataset) or `unknown`.
 - `advice` is optional; `recommended_action` is `retry`, `change_method`, `narrow_claim` or `abandon_route`.
+- The outcome ends with two lines, until format 0.2 has fields for them: `Failure layer:` one of `implementation` (the
+  attempt broke down in the code), `communication` (the task was misread), `method` (carried out, did not work),
+  `hypothesis` (the idea itself is contradicted) or `measurement` (the measure could not tell); and `Reproducibility:`
+  the runs and seeds behind the result, and whether it was seen more than once. (Hanchun Wang's failure layers,
+  arXiv:2606.21024.)
 
 ## Rules
 

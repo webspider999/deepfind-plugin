@@ -1,58 +1,82 @@
 ---
 name: check-deepfind-first
-description: Use before running an experiment, a training run, a trial or any attempt to test an idea, treatment or method, and before proposing one. Checks DeepFind's records of failed attempts for the same idea and cites any record that bears on it.
+description: Use before running an experiment, a training run, a trial or any attempt to test an idea, treatment or method, and before proposing one. Reads this project's own record of failed attempts, then DeepFind's records of failed attempts, and reports every record that bears on the plan with its ID.
 ---
 
-# Check DeepFind before you try something
+# Check before you try something
 
-DeepFind keeps records of attempts that failed: what was tried, on what, and what happened. Its records today are mostly
-clinical trials that stopped early, taken from ClinicalTrials.gov. More fields come later. If the idea is in a field
-DeepFind does not cover yet, a search that lists nothing tells you nothing either way.
+DeepFind keeps records of attempts that failed: what was tried, on what, and what happened, each from its source. Its
+records today are clinical trials stopped early, from ClinicalTrials.gov, and a few software and machine-learning dead
+ends logged by their authors in the Null Registry. A search that lists nothing says nothing about whether an idea was
+tried, works or is safe.
 
 The `deepfind` connector in this plugin has two tools:
 
-- `deepfind_search(names)`: the records listed for a treatment's name, a condition's name, or one of each, written as a
-  trial registry writes them ("sorafenib", "Alzheimer Disease", "ancrod, stroke"). A name is matched as the records
-  write it, not by meaning: "Acute Ischemic Stroke" does not find a record filed under "Stroke". A pair is read only
-  when one record carries a treatment and a condition as written; two treatments are searched one at a time.
-- `deepfind_get_record(id)`: one record in full, with any known problem DeepFind lists for it.
+- `deepfind_search(names)`: give the names in question (a treatment, a condition, or for another field the approach's own
+  words: "sorafenib breast cancer", "ancrod acute ischemic stroke", "SQLite NFS"). It finds the names DeepFind holds in
+  what you give, says which words it did not read, and lists the records that hold every name it read, each with how it
+  matched: as the treatment tested, as one given beside it, as a condition, or as a tag.
+- `deepfind_get_record(id)`: one record in full, with any known problem DeepFind lists for it and, for a trial, its arms
+  as the registry lists them.
 
 ## Before each experiment
 
-1. **Name what you are about to test.** The treatment, method or intervention, and what it is tested on (a condition,
-   a population, a dataset). Write them as plain names, not a question.
-2. **Search.** Call `deepfind_search` with the treatment alone and with the condition alone. When a search lists
-   nothing, try the other names the registry may use: the generic name of a drug, a broader or narrower condition
-   ("Stroke" for "Acute Ischemic Stroke", "Metastatic Breast Cancer" for "Breast Cancer"). When the idea is in a field
-   DeepFind does not cover yet (machine learning, for example), one search of its main name is enough: report
-   that DeepFind holds no record of it and go on.
-3. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
-   was tested on, the method, the outcome, how far it holds, whether it counts against its claim, and every known problem
-   and answer note. Never judge a record from its first line or from the search listing. For a trial that stopped, the
-   record's answer on whether it counts against its claim follows from the stop reason, which the record says an
-   automatic classifier or fixed rules read from the registry's words: weigh it so, and read the reason itself.
-4. **Decide how close each record is to your plan.** Same treatment, same kind of subjects, same setup? A record holds
-   for what was tested, as tested, nothing wider. A trial stopped for money or slow recruitment (`counts against its
-   claim: no`) says nothing about whether the idea works. A trial stopped early has not by that shown that a treatment
-   fails: read why it stopped.
-5. **Tell the person, before running anything.** For each record that bears on the plan, give its ID exactly as written,
-   the link from its `Cite:` line, and one plain line: what was tried, on what, what happened, and whether it counts
-   against its claim. Mention any known problem. Do not turn a record into a verdict: write "a phase 3 trial of ancrod
-   in acute ischemic stroke was stopped for futility (DF000000000971)", not "ancrod does not work".
-6. **When a record shows the same idea already failed under the same setup**, propose dropping or changing the idea, and
-   say which record it rests on. If the person has told you to run on your own (an overnight loop, for example), drop it
-   yourself and log the decision where the run keeps its notes (its log or notes file; if it has none,
-   `deepfind-drafts/dropped.md`), one line per idea:
+1. **Read this project's own record first.** Before DeepFind, read what this project already knows failed: every draft
+   in `deepfind-drafts/`, and every `Dropped:` line in the run's notes or log and in `deepfind-drafts/dropped.md`. An
+   idea this project already ran to a failure, or dropped, is the closest record there is.
+2. **Name what you are about to test.** The treatment, method or intervention, and what it is tested on (a condition, a
+   population, a dataset, a system). Write them as plain names.
+3. **Search DeepFind.** Call `deepfind_search` with the names together, then with each alone if the first lists nothing.
+   Read the words it says it did not read: a record listed is listed for the other names only.
+4. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
+   was tested on, the method, the outcome, how far it holds, whether it counts against its claim, its known problems
+   and answer notes. Never judge a record from its first line or from the search listing.
+5. **Adopt or reject each record, in a table, before you propose anything.** One row per record that bears on the plan,
+   this project's and DeepFind's:
 
-   `Dropped: <the idea> — DeepFind <ID> (<the link from its Cite: line>): <what that attempt found>`
+   | Record | What it tried, on what | What happened | Adopt or reject | Why |
+   |---|---|---|---|---|
+
+   "Adopt" means the record bears on this plan as it stands; "reject" means it does not, and the reason says why in the
+   record's own terms: a different treatment, dose, population, dataset or setup than the plan's; a scope (`setup_bound`,
+   `sample_bound`) the plan falls outside; a stop that did not test the idea (money, enrolment, a sponsor's decision); a
+   known problem with the record. Never adopt or reject on a record's first line alone.
+6. **Report what the records say, under four headings, each record with its ID**, and nothing more:
+   - **Ruled out, as tested**: the records that count against their claim (`counts against its claim: yes`), for what
+     each tested, as tested; give each stop reason or outcome in the record's own words.
+   - **Started, never tested**: attempts stopped for a reason that did not test the idea: money, slow enrolment,
+     logistics, a sponsor's decision. Say the reason as the record gives it.
+   - **Outside a failure's limits**: where the plan differs from a failed attempt in a way the record itself names, in
+     the record's words (its `does_not_apply_when`, its scope, what it was tested on), quoted.
+   - **No record**: the names the search did not read, and what was searched and listed nothing.
+
+   Never call a route promising, open, unexplored or worth trying; never rank routes; never suggest an experiment. These
+   headings say what the records hold, and only that. A route under "Started, never tested", "Outside a failure's
+   limits" or "No record" is one DeepFind holds no failure for, not one shown to work.
+7. **When a record shows the same idea already failed under the same setup**, say so and say which record it rests on.
+   If the person has told you to run on your own (an overnight loop, for example), drop the idea yourself and log the
+   decision where the run keeps its notes (its log or notes file; if it has none, `deepfind-drafts/dropped.md`), one line
+   per idea:
+
+   `Dropped: <the idea> — DeepFind <ID> (<the link from its Cite: line>): <what that attempt found, in its own words>`
 
    Keep the line even when the run is reset, so the next person sees why the idea was not tried.
-7. **When nothing is listed**, say so plainly: DeepFind holds no record of it yet. Never say or imply that the idea is
-   untried, safe or likely to work because nothing is listed.
+
+## How to say what a record says
+
+- Give a stop reason in the record's own words; do not turn it into a result ("did not work", "missed its outcome")
+  unless the record states one.
+- Do not complete a word or a phrase the record cuts with "…"; say it is cut.
+- Do not describe a trial's size, arms, comparison group, design, purpose or population beyond what the record and its
+  registry arms state.
+- Write about the attempt, not the treatment: "a phase 3 trial of ancrod in acute ischemic stroke was stopped for
+  futility (DF000000000971)", not "ancrod does not work".
+- Mark each thing you add from outside DeepFind where you say it.
 
 ## Citing
 
-Cite a record by its ID and the link in its `Cite:` line, exactly as written: that link names the version you read.
-The plain link, `https://deepfind.com/r/<ID>`, always leads to the record's current version. Never shorten, renumber or
-invent an ID. An ID that starts with `DF9` is a draft, never issued: never cite it. Records are CC BY 4.0: anyone may share and adapt them, commercial use
-included, if they credit each record by its ID and link, link the licence, and say if they changed it.
+Cite a record by its ID and the link in its `Cite:` line, exactly as written: that link names the version you read. The
+plain link, `https://deepfind.com/r/<ID>`, always leads to the record's current version. Never shorten, renumber or
+invent an ID. An ID that starts with `DF9` is a draft, never issued: never cite it. Records are CC BY 4.0: anyone may
+share and adapt them, commercial use included, if they credit each record by its ID and link, link the licence, and say
+if they changed it. Content taken from a source stays under that source's terms.
