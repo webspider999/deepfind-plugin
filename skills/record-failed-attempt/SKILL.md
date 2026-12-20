@@ -1,6 +1,6 @@
 ---
 name: record-failed-attempt
-description: Use when an experiment, run, trial or attempt fails, gives no effect or the opposite effect, cannot be reproduced, or is abandoned. Drafts a record of the failed attempt in DeepFind's format, so the failure is kept and the next person does not repeat it.
+description: Use when an experiment, run, trial or attempt runs to a result and fails: no effect, the opposite effect, or not reproduced. Drafts a record of the failed attempt in DeepFind's format, so the failure is kept and the next person does not repeat it.
 ---
 
 # Draft a record when an attempt fails
