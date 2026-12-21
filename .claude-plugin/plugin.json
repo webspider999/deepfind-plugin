@@ -22,5 +22,6 @@
       "deepfind.com"
     ]
   },
-  "icon": "./.claude-plugin/icon.png"
+  "icon": "./.claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://deepfind.com/privacy"
 }
