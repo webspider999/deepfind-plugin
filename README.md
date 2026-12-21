@@ -6,9 +6,10 @@ when a run of its own fails.
 
 It adds:
 
-- the DeepFind connector, `https://deepfind.com/mcp`: two read-only tools, `deepfind_search` (records listed for the names
-  in a question: a treatment, a condition, or an approach's own words) and `deepfind_get_record` (one record in full, with
-  its known problems);
+- the DeepFind connector, `https://deepfind.com/mcp`: three read-only tools, `deepfind_search` (records listed for the
+  names in a question: a treatment, a condition, or an approach's own words), `deepfind_get_record` (one record in full,
+  with its known problems) and `deepfind_check_answer` (the hallucination checker: it checks a report's IDs, quotations
+  and claims against the records, by code);
 - the skill `check-deepfind-first`: before each experiment, read the project's own failed attempts, then DeepFind's; adopt
   or reject each record that bears on the plan, in a table, with the reason; report the records under four headings
   (ruled out, as tested; started, never tested; outside a failure's limits; no record), each with its ID; and drop an idea
@@ -25,6 +26,12 @@ your project.
 
     /plugin marketplace add webspider999/deepfind-plugin
     /plugin install deepfind@deepfind
+
+### Claude Code on the web
+
+A cloud session reaches only the hosts its environment allows. Add `deepfind.com` to the environment's allowed network
+(the environment's network settings), or connect DeepFind in Claude's connectors: the skill uses that connector's tools
+when the plugin's own cannot reach deepfind.com. Claude Code on your own computer needs neither.
 
 ## Licence
 
