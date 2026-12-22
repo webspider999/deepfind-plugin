@@ -21,24 +21,24 @@ project or on DeepFind.
 |---|---|---|
 | `check-deepfind-first` (skill) | Before each experiment | Reads your project's own failed attempts, then DeepFind's. Adopts or rejects each record that bears on the plan, with the reason, and reports them with their IDs. Then your agent proposes the next experiment, in a part marked as its own and not from DeepFind. |
 | `record-failed-attempt` (skill) | When a run fails | Hands the run's own files to the curator, keeps the draft with its plan, and shows it to you. |
-| `add-failed-attempt` (skill) | When you ask | Asks a few questions about a failure from elsewhere, and keeps it with the plan it bears on. |
+| `add-failed-attempt` (skill) | When you ask | For a failure from elsewhere. Asks a few questions, or fills in the answers from your notes for you to check, and keeps it with the plan it bears on. |
 | `failure-curator` (agent) | Started by `record-failed-attempt` | Drafts the record. It is not the agent that ran the experiment. |
 
 ## Your project's `deepfind/` folder
 
 Your agent keeps one folder at the top of your project, with a folder inside it for each plan. Plans are numbered in the
 order they are made (`plan-001`, `plan-002`), and a small script keeps the numbers, names and files from ever being mixed
-up. It needs Python 3 and sends nothing anywhere. A plan's folder holds only what belongs to that plan: the DeepFind records used and rejected, with why; its own failed attempts; the ideas dropped;
-each proposal; and a map of what met its bar, what is ruled out, tried but not settled, open and unexplored. You can
-change any of it, by asking or in the file. The files are plain text, so any
-AI model can read them, and you can copy the folder to another tool.
+up. It needs Python 3 and sends nothing anywhere. A plan's folder holds only what belongs to that plan: the DeepFind
+records used and rejected, with why; its own failed attempts; the ideas dropped; each proposal; and a map of what met its
+bar, what is ruled out, tried but not settled, open and unexplored. You can change any of it, by asking or in the file.
+The files are plain text, so any AI model can read them, and you can copy the folder to another tool.
 
 Starting a new project? Ask your agent to use the failed attempts from an earlier one: they come from all its plans.
 
 A failed attempt goes into the folder by itself, with its own ID. It goes to DeepFind only if you submit it, and then keeps
 both IDs. Kept only in the folder, it can be lost with your computer or session; on DeepFind it has a permanent ID and all
-your projects can find it. DeepFind does not take deposits yet. Whether a proposed experiment is
-a good idea is yours to judge.
+your projects can find it. DeepFind does not take deposits yet. Whether a proposed experiment is a good idea is yours to
+judge.
 
 ## What DeepFind holds
 
@@ -51,9 +51,9 @@ More: [DeepFind](https://deepfind.com) and [using it with other AI apps](https:/
 ## What leaves your computer
 
 The names your agent searches, the record IDs it opens, and the full text of any report it sends to the hallucination
-checker go to deepfind.com. The plugin sends no draft and no
-proposal: your agent is told to leave its next experiment out of what it sends to the checker. If a report holds something you may not share, tell your agent
-not to send it to the checker. See the [privacy page](https://deepfind.com/privacy).
+checker go to deepfind.com. The plugin sends no draft and no proposal: your agent is told to leave its next experiment out
+of what it sends to the checker. If a report holds something you may not share, tell your agent not to send it to the
+checker. See the [privacy page](https://deepfind.com/privacy).
 
 ## Install
 

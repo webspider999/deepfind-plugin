@@ -184,8 +184,9 @@ kind of failure, where it failed, and whether it would fail elsewhere. One they 
 call for them. Deposits are not open yet: say so, and that the drafts keep working in the plan meanwhile. Submitting never
 changes a route's state on the map.
 
-**This part never goes to DeepFind.** Do not send it to `deepfind_check_answer`: it may hold an idea nobody has published. Check it yourself instead: every DeepFind ID in it is one you opened and is in the checked report, and it puts
-no words in quotation marks.
+**This part never goes to DeepFind.** Do not send it to `deepfind_check_answer`: it may hold an idea nobody has published.
+Check it yourself instead: every DeepFind ID in it is one you opened and is in the checked report, and it puts no words in
+quotation marks.
 
 ## Before you report
 
