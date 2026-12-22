@@ -145,8 +145,7 @@ Put it in a part of its own, after the report, headed "Next experiment, proposed
    proposal as "Before each experiment" says, run it, and carry on with the next, within the time and cost they gave you.
    Run only what runs on a computer: a trial, or any work on people, animals or in a lab, is proposed, never started.
 
-**This part stays on the person's computer.** Do not send it to `deepfind_check_answer`: it holds an idea nobody has
-published. Check it yourself instead: every DeepFind ID in it is one you opened and is in the checked report, and it puts
+**This part never goes to DeepFind.** Do not send it to `deepfind_check_answer`: it may hold an idea nobody has published. Check it yourself instead: every DeepFind ID in it is one you opened and is in the checked report, and it puts
 no words in quotation marks.
 
 ## Before you report
