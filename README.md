@@ -29,7 +29,8 @@ project or on DeepFind.
 Your agent keeps one folder at the top of your project, with a folder inside it for each plan. Plans are numbered in the
 order they are made (`plan-001`, `plan-002`), and a small script keeps the numbers, names and files from ever being mixed
 up. It needs Python 3 and sends nothing anywhere. A plan's folder holds only what belongs to that plan: the DeepFind records used and rejected, with why; its own failed attempts; the ideas dropped;
-each proposal; and a map of what is ruled out, tried but not settled, open and unexplored. The files are plain text, so any
+each proposal; and a map of what met its bar, what is ruled out, tried but not settled, open and unexplored. You can
+change any of it, by asking or in the file. The files are plain text, so any
 AI model can read them, and you can copy the folder to another tool.
 
 Starting a new project? Ask your agent to use the failed attempts from an earlier one: they come from all its plans.

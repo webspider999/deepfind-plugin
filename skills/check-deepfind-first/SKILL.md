@@ -146,13 +146,16 @@ themselves or someone they care for, propose nothing.
 
 Put it in a part of its own, after the report, headed "Next experiment, proposed by your AI (not from DeepFind):".
 
-1. **Draw the map** for this plan, each route in one of four states:
+1. **Draw the map** for this plan, each route in one of five states:
+   - **Met its bar**: it was run and reached the bar set before the run. Give the numbers. It holds for what was tested; it is
+     the person's own finding, kept in the plan and never sent to DeepFind.
    - **Ruled out, as tested**: by a DeepFind record that counts against its claim, or by this project's own failed attempt
      marked `yes`. Name the ID. It closes what was tested, as tested, nothing wider.
    - **Tried, not settled**: name the ID and what would settle it.
    - **Open**: routes you judge worth trying, with your reason. This is your judgement; say so.
    - **Unexplored**: routes your searches listed no failure for, and you have no view on yet. It does not mean nobody
      tried them.
+   "Next" is not a state: it marks the open route you would run first.
 2. **Propose the next experiment,** or a few in the order you would run them. For each one:
    - what is tried, on what, and what is different from the failed attempts nearest to it;
    - **used**: the IDs that shaped it, and how each did;
@@ -161,10 +164,21 @@ Put it in a part of its own, after the report, headed "Next experiment, proposed
    A proposal must not repeat a route that is ruled out. If you think a ruled-out route deserves another look, say what is
    different this time in the record's own terms.
 3. **Write the map and the proposals to `plan.md`** before anything runs. After each run, add what happened: it met its bar
-   (point to the run's own notes), or it failed (its draft ID). Then update the map.
+   (mark it so, with the numbers), or it failed (its draft ID). Then update the map.
 4. **Then wait for the person,** who judges whether the idea is good. If they have told you to run on your own, check the
    proposal as "Before each experiment" says, run it, and carry on with the next, within the time and cost they gave you.
    Run only what runs on a computer: a trial, or any work on people, animals or in a lab, is proposed, never started.
+
+**The plan is the person's.** They can reword its question, add or remove routes, ask for more proposals, turn one down, and
+move any route to another state. Do what they say and write it in `plan.md`, with the date and that it was their decision.
+A route they reopen is open in this plan only; the record that closed it stays as it is. When they change a draft's answer,
+move its route to match. Only the plan's number and folder name stay as they are.
+
+**When they ask to submit failed attempts,** one, several or every one in the plan, show which are not on DeepFind yet (the
+script's `list`), and for each whether they have checked its four judgement calls: whether it counts against the claim, the
+kind of failure, where it failed, and whether it would fail elsewhere. One they have not checked is not ready; never tick a
+call for them. Deposits are not open yet: say so, and that the drafts keep working in the plan meanwhile. Submitting never
+changes a route's state on the map.
 
 **This part never goes to DeepFind.** Do not send it to `deepfind_check_answer`: it may hold an idea nobody has published. Check it yourself instead: every DeepFind ID in it is one you opened and is in the checked report, and it puts
 no words in quotation marks.
