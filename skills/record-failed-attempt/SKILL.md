@@ -50,7 +50,7 @@ Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepF
   "performed_by": "ai_agent",
   "depositor": {"kind": "agent", "id": "<your model's name>", "name": "AI agent"},
   "dates": {"result": "<YYYY-MM-DD>"},
-  "links": {"code": "<the commit or file that holds the change>"}
+  "links": {"code": "<https link to the commit that holds the change>"}
 }
 ```
 
@@ -80,4 +80,16 @@ Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepF
 - No keys, tokens, passwords, personal data, or anything the person may not share. Name no person in `depositor`
   unless the person asks to be named.
 - Leave out any field you cannot fill; never write a placeholder.
+- `links.code` is an https link another person can open, to the commit that holds the change. Never a path on this machine
+  (`/tmp/...`). If the code is not published, leave `links` out and say in the method that the code is not published.
 - If a DeepFind record bore on an attempt that was run anyway, name that record's ID and link in the outcome.
+
+## Show the draft to the person
+
+Put this above the draft, with the curator's model named as it names itself:
+
+> **Draft, not a DeepFind record.** Written by <model>, your own AI agent, from this run's files. DeepFind has not seen or
+> checked it. Whether the result counts against the claim is the agent's reading: yours to check and change.
+
+Say anything else about the draft as the agent's own view ("your agent marked this unclear because ..."), never as
+DeepFind's, and never offer your agreement with the curator as a second check: you are both the person's AI.
