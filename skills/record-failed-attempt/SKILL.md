@@ -1,6 +1,6 @@
 ---
 name: record-failed-attempt
-description: Use when an experiment, run, trial or attempt runs to a result and fails: no effect, the opposite effect, or not reproduced. Drafts a record of the failed attempt in DeepFind's format, so the failure is kept and the next person does not repeat it.
+description: Use when an experiment, run, trial or attempt runs to a result and fails (no effect, the opposite effect, or not reproduced). Drafts a record of the failed attempt in DeepFind's format, so the failure is kept and the next person does not repeat it.
 ---
 
 # Draft a record when an attempt fails
@@ -12,36 +12,43 @@ Draft no record for:
 
 - a run that never reached a result (it crashed, ran out of memory or time, or hit a bug in your own code): it did not
   test the idea, so note it in the run's notes;
-- an idea dropped because of a DeepFind record: log the `Dropped:` line instead, as the check-deepfind-first skill says.
+- an idea dropped because of a DeepFind record: log the `Dropped:` line in the plan's `dropped.md` instead, as the
+  check-deepfind-first skill says.
 
 DeepFind does not take deposits from outside yet. The draft stays in this project until deposits open. Tell the
-person that in one line when you write the first draft.
+person that in one line when you write the first draft. It works for them all the same: every later proposal in this plan
+is checked against it. Depositing is their choice, and only they can do it.
 
 ## Where the draft goes
 
-In `deepfind-drafts/` at the top of the project: the top folder of its git repository (`git rev-parse --show-toplevel`),
-or, without git, the folder the person opened. Not in the folder the experiment ran in, and never in a temporary folder.
-If the person has told you not to change the project, put it where they allow, and tell them its full path and that the
-next run will not find it by itself. Never delete it or undo it when a run is reset. Do not commit it unless the person
-has told you to commit; tell them once that it is there to commit: in a cloud session it is lost when the session ends
-unless it is committed and pushed, and in a public repository anyone can read it.
+In this plan's own folder, `deepfind/plans/<the plan>/failed-attempts/`, at the top of the project: always there, without
+asking, so the next proposal is limited by it. The check-deepfind-first skill says how the `deepfind/` folder is laid out
+and what a plan is; if this plan has no folder yet, make it as that skill says. The file is
+`DRAFT-<YYYYMMDD>-<six characters from 0-9 and a-f>-<short-slug>.json` (`openssl rand -hex 3` gives the six). That is the
+draft's own ID, deposited or not; it is not a DeepFind ID. Never put it in a temporary folder, and never delete it or undo
+it when a run is reset.
+
+If the plan already holds a failed attempt with the same claim, setup and method, do not write a second one: tell the
+curator to read it with the new run's files and add the new run to it.
+
+Then add the attempt to `plan.md` by its draft ID and update the plan's map: an attempt marked `yes` rules its route out as
+tested; one marked `unclear` or `no` goes under "Tried, not settled".
 
 ## Who writes the draft
 
 Not you, the agent that ran the attempt. Start the `failure-curator` agent (this plugin's) with only the attempt's own
 files: the change that was tried (its diff or commit), the run's log or output, the run's notes, and this skill, and with
-the full path to write the draft to. It reads
-those, writes the draft, and stops. Do not edit its claim, outcome or answer; if you think it is wrong, say so to the
-person beside the draft. A curator that has not seen your reasoning cannot carry your hopes for the idea into the record.
+the full path to write the draft to. It reads those, writes the draft, and stops. Do not edit its claim, outcome or
+answer; if you think it is wrong, say so to the person beside the draft. A curator that has not seen your reasoning cannot carry your hopes for the idea into the record.
 
 If you cannot start an agent here, write the draft yourself from those same files only, and say in the outcome that the
 agent that ran the attempt wrote it.
 
 ## Write the draft
 
-Write `deepfind-drafts/<YYYY-MM-DD>-<short-slug>.json`, one JSON object in DeepFind's format 0.1
+Write one JSON object in DeepFind's format 0.1
 (https://github.com/webspider999/negative-result-record, `SPEC.md`). Leave out `id`, `url`, `version`, `status`,
-`confidence_tier` and `content_hash`: DeepFind sets those. Never invent an ID.
+`confidence_tier` and `content_hash`: DeepFind sets those. The draft's own ID is in the file's name only.
 
 ```json
 {

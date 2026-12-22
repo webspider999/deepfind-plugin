@@ -1,8 +1,8 @@
 # DeepFind for Claude Code
 
 DeepFind keeps records of research attempts that failed: what was tried, on what, and what happened. This plugin makes a
-researcher's agent check DeepFind before it runs an experiment, cite any record that bears on the plan, and draft a record
-when a run of its own fails.
+researcher's agent check DeepFind before it runs an experiment, cite any record that bears on the plan, draft a record
+when a run of its own fails, and propose the next experiment inside those limits.
 
 ## Three read-only tools
 
@@ -15,13 +15,24 @@ project or on DeepFind.
 | `deepfind_get_record` | Opens one record in full, with its known problems. |
 | `deepfind_check_answer` | The hallucination checker. Checks a report's IDs, quotations and claims against the records, by code. |
 
-## Two skills and one agent
+## Three skills and one agent
 
 | Part | When it runs | What it does |
 |---|---|---|
-| `check-deepfind-first` (skill) | Before each experiment | Reads your project's own failed attempts, then DeepFind's. Adopts or rejects each record that bears on the plan, with the reason, and reports them with their IDs. |
-| `record-failed-attempt` (skill) | When a run fails | Hands the run's own files to the curator, and shows you the draft. |
-| `failure-curator` (agent) | Started by `record-failed-attempt` | Drafts the record in `deepfind-drafts/`, at the top of your project. It is not the agent that ran the experiment. |
+| `check-deepfind-first` (skill) | Before each experiment | Reads your project's own failed attempts, then DeepFind's. Adopts or rejects each record that bears on the plan, with the reason, and reports them with their IDs. Then your agent proposes the next experiment, in a part marked as its own and not from DeepFind. |
+| `record-failed-attempt` (skill) | When a run fails | Hands the run's own files to the curator, keeps the draft with its plan, and shows it to you. |
+| `add-failed-attempt` (skill) | When you ask | Asks a few questions about a failure from elsewhere, and keeps it with the plan it bears on. |
+| `failure-curator` (agent) | Started by `record-failed-attempt` | Drafts the record. It is not the agent that ran the experiment. |
+
+## Your project's `deepfind/` folder
+
+Your agent keeps one folder at the top of your project, with a folder inside it for each plan. A plan's folder holds only
+what belongs to that plan: the DeepFind records used and rejected, with why; its own failed attempts; the ideas dropped;
+each proposal; and a map of what is ruled out, tried but not settled, open and unexplored. The files are plain text, so any
+AI model can read them, and you can copy the folder to another tool.
+
+A failed attempt goes into the folder by itself. It goes to DeepFind only if you submit it. Whether a proposed experiment is
+a good idea is yours to judge.
 
 ## What DeepFind holds
 
@@ -34,7 +45,8 @@ More: [DeepFind](https://deepfind.com) and [using it with other AI apps](https:/
 ## What leaves your computer
 
 The names your agent searches, the record IDs it opens, and the full text of any report it sends to the hallucination
-checker go to deepfind.com. The plugin sends no draft. If a report holds something you may not share, tell your agent
+checker go to deepfind.com. The plugin sends no draft and no
+proposal: your agent is told to leave its next experiment out of what it sends to the checker. If a report holds something you may not share, tell your agent
 not to send it to the checker. See the [privacy page](https://deepfind.com/privacy).
 
 ## Install
