@@ -70,8 +70,9 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
   plan, and the date it was last read. Do not copy a record's text into it: open the record when you need its words.
 - **A failed attempt always has its own ID,** `DRAFT-<date>-<six characters>`, deposited or not. It is the project's label
   only: never write it as a DeepFind ID or cite it as a DeepFind record. Once deposited it has both.
-- **When a deposited attempt changes here,** `list` says so. Tell the person the copy on DeepFind is now out of date, and
-  prepare the update for them. Only they can submit it, signed in with ORCID. Deposits are not open yet.
+- **When deposited attempts change here,** `list` says which. Tell the person their copies on DeepFind are now out of date,
+  show all of them together with what changed in each, and prepare the updates for the ones they choose, one or all. Only
+  they can submit them, signed in with ORCID. Deposits are not open yet.
 - If the person has told you not to change the project, use `--root` with a folder they allow, and tell them its full path
   and that the next run will not find it by itself. Never use a temporary folder otherwise.
 - Never clean the folder away or undo it when a run is reset.
@@ -164,7 +165,7 @@ Put it in a part of its own, after the report, headed "Next experiment, proposed
    A proposal must not repeat a route that is ruled out. If you think a ruled-out route deserves another look, say what is
    different this time in the record's own terms.
 3. **Write the map and the proposals to `plan.md`** before anything runs. After each run, add what happened: it met its bar
-   (mark it so, with the numbers), or it failed (its draft ID). Then update the map.
+   (mark it so, with the numbers, and congratulate the person), or it failed (its draft ID). Then update the map.
 4. **Then wait for the person,** who judges whether the idea is good. If they have told you to run on your own, check the
    proposal as "Before each experiment" says, run it, and carry on with the next, within the time and cost they gave you.
    Run only what runs on a computer: a trial, or any work on people, animals or in a lab, is proposed, never started.
