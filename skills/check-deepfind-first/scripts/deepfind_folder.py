@@ -10,6 +10,7 @@
 
 Add --root <folder> to say where the project is; otherwise its git repository's top folder, or the current folder.
 It never deletes, renames or renumbers anything, and sends nothing anywhere. Standard library only."""
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -20,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 PLAN = re.compile(r"^plan-(\d{3,})-([a-z0-9]+(?:-[a-z0-9]+)*)$")
@@ -80,6 +82,30 @@ def content(path):
     return hashlib.sha256(json.dumps(load(path), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+@contextlib.contextmanager
+def only_one(top):
+    """One session changes the folder at a time. The system lets go of the lock when a session ends, however it ends."""
+    top.mkdir(parents=True, exist_ok=True)
+    f = open(top / ".lock", "a+b")
+    try:
+        end = time.monotonic() + 60
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    f.seek(0); msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except (BlockingIOError, PermissionError):
+                if time.monotonic() > end: raise Problem("another session is changing this folder; nothing was changed. Try again.")
+                time.sleep(0.02)
+        yield
+    finally:
+        f.close()
+
+
 class Folder:
     def __init__(self, root):
         self.top = root / "deepfind"; self.plans_dir = self.top / "plans"; self.file = self.top / "project.json"
@@ -110,24 +136,18 @@ class Folder:
     def new_plan(self, question, name):
         name = slug(name); question = " ".join(question.split())
         if not question: raise Problem("a plan needs its question")
-        p = self.project(make=True)
-        n = max([p["last_plan"]] + [k for k, _ in self.plans()])
-        while True:                       # a number is never used twice, even when another session makes a plan now
-            n += 1
-            lock = self.plans_dir / f".plan-{n:03d}"
-            try: lock.mkdir()
-            except FileExistsError: continue
-            break
-        d = self.plans_dir / f"plan-{n:03d}-{name}"
-        try:
-            (d / "failed-attempts").mkdir(parents=True)
-            (d / "failed-attempts" / ".gitkeep").touch()
-            save(d / "plan.json", {"plan": n, "project": p["project"], "question": question, "created": now()})
-            for f, t in FILES.items(): save(d / f, t.format(n=n, q=question.replace("{", "(").replace("}", ")")))
-            p = self.project(); p["last_plan"] = max(p["last_plan"], n); save(self.file, p)
-        finally:
-            lock.rmdir()
-        self.index()
+        with only_one(self.top):
+            p = self.project(make=True)
+            n = max([p["last_plan"]] + [k for k, _ in self.plans()]) + 1
+            p["last_plan"] = n; save(self.file, p)      # first, so a number is spent even if this stops halfway
+            d = self.plans_dir / f"plan-{n:03d}-{name}"
+            new = Path(tempfile.mkdtemp(dir=self.plans_dir, prefix=f".new-{n:03d}-")); os.chmod(new, 0o755)
+            (new / "failed-attempts").mkdir()
+            (new / "failed-attempts" / ".gitkeep").touch()
+            save(new / "plan.json", {"plan": n, "project": p["project"], "question": question, "created": now()})
+            for f, t in FILES.items(): save(new / f, t.format(n=n, q=question.replace("{", "(").replace("}", ")")))
+            os.rename(new, d)                           # the plan appears whole or not at all
+            self.index()
         return d
 
     def new_draft(self, number, name):
@@ -159,10 +179,13 @@ class Folder:
         if not version.isdigit() or int(version) < 1: raise Problem("the version is a number, 1 or more")
         f = [p for i, p, w in self.drafts() if i == draft and w.startswith("plan ")]
         if not f: raise Problem(f"{draft} is not in any plan of this project")
+        with only_one(self.top): self._note(draft, df, version, f[0])
+
+    def _note(self, draft, df, version, path):
         all_ = self.deposits()
         for i, x in all_.items():
             if (i == draft) != (x["deepfind_id"] == df): raise Problem(f"{i} is already noted as {x['deepfind_id']}")
-        all_[draft] = {"deepfind_id": df, "version": int(version), "content": content(f[0]), "noted": now()}
+        all_[draft] = {"deepfind_id": df, "version": int(version), "content": content(path), "noted": now()}
         save(self.top / "deposits.json", all_)
 
     def state(self, draft, path, where):
@@ -176,17 +199,18 @@ class Folder:
     def use_project(self, path):
         other = Folder(Path(path).resolve())
         if other.top.resolve() == self.top.resolve(): raise Problem("that is this project")
-        q = other.project(); p = self.project(make=True)
-        if q["project"] == p["project"]: raise Problem("that is a copy of this project, not another one")
-        bad = other.check()
-        to = self.top / "earlier-projects" / f"{slug(q['name'])}-{q['project'][-8:]}"; n = 0
-        for k, d in other.plans():
-            for f in sorted((d / "failed-attempts").glob("DRAFT-*.json")):
-                if not DRAFT.match(f.name): continue
-                content(f); t = to / d.name; t.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(f, t / f.name); n += 1
-        if n: save(to / "from.json", {"project": q["project"], "name": q["name"], "path": str(other.top.parent), "brought_in": now()})
-        return n, to, bad
+        with only_one(self.top):
+            q = other.project(); p = self.project(make=True)
+            if q["project"] == p["project"]: raise Problem("that is a copy of this project, not another one")
+            bad = other.check()
+            to = self.top / "earlier-projects" / f"{slug(q['name'])}-{q['project'][-8:]}"; n = 0
+            for k, d in other.plans():
+                for f in sorted((d / "failed-attempts").glob("DRAFT-*.json")):
+                    if not DRAFT.match(f.name): continue
+                    content(f); t = to / d.name; t.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(f, t / f.name); n += 1
+            if n: save(to / "from.json", {"project": q["project"], "name": q["name"], "path": str(other.top.parent), "brought_in": now()})
+            return n, to, bad
 
     def index(self):
         p = self.project()
@@ -198,7 +222,7 @@ class Folder:
         p = self.project(); bad = []; seen = {}
         plans = self.plans()
         for d in sorted(self.plans_dir.iterdir()):
-            if d.name.startswith(".plan-"): bad.append(f"{d.name}: a plan was being made when a session stopped; look for a half-made plan with that number")
+            if d.name.startswith(".new-"): bad.append(f"plans/{d.name}: a session stopped while making this plan; it was never used")
             elif not PLAN.match(d.name): bad.append(f"plans/{d.name}: not a plan's folder name; it may have been renamed")
         nums = [n for n, _ in plans]
         for n in range(1, max(nums + [p["last_plan"]], default=0) + 1):

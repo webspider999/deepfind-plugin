@@ -18,11 +18,30 @@ def test_plans_are_numbered_in_order_and_a_number_is_never_used_again(F):
     shutil.rmtree(b); assert F.new_plan("Q three?", "three").name == "plan-003-three"
     assert any("plan 002 is missing" in x for x in F.check())
 
-def test_two_sessions_at_once_get_different_numbers(tmp_path):
-    F = m.Folder(tmp_path); F.new_plan("first", "first")
-    with ThreadPoolExecutor(8) as ex: r = list(ex.map(lambda k: run(tmp_path, "new-plan", f"q{k}", f"s{k}"), range(12)))
-    assert all(x.returncode == 0 for x in r), [x.stderr for x in r if x.returncode]
-    assert [n for n, _ in F.plans()] == list(range(1, 14)) and F.check() == [] and F.project()["last_plan"] == 13
+def test_many_sessions_at_once_get_different_numbers(tmp_path):
+    """22 Dec 2026: two sessions got the same number in about 1 run of 3; one pass had been taken as proof. So: many rounds."""
+    for r in range(15):
+        root = tmp_path / str(r); root.mkdir()          # the first plan, and the project itself, are made in the race too
+        with ThreadPoolExecutor(12) as ex:
+            made = [ex.submit(run, root, "new-plan", f"q{k}", "same") for k in range(12)]
+            looks = [ex.submit(run, root, c) for c in ("list", "check") * 4]
+            out = [x.result() for x in made]; seen = [x.result() for x in looks]
+        assert all(x.returncode == 0 for x in out), [x.stderr for x in out if x.returncode]
+        F = m.Folder(root); assert [n for n, _ in F.plans()] == list(range(1, 13)) and F.check() == []
+        assert len({x.stdout for x in out}) == 12 and F.project()["last_plan"] == 12
+        assert not any("Traceback" in x.stderr or "cannot be read" in x.stdout + x.stderr for x in seen), seen
+
+def test_a_session_killed_midway_leaves_no_half_plan_and_no_stuck_lock(tmp_path):
+    F = m.Folder(tmp_path); F.new_plan("q", "a")
+    code = f"import importlib.util as u,os;s=u.spec_from_file_location('m',{str(S)!r});m=u.module_from_spec(s);s.loader.exec_module(m);m.os.rename=lambda *a:os._exit(9);m.Folder(__import__('pathlib').Path({str(tmp_path)!r})).new_plan('q','b')"
+    assert subprocess.run([sys.executable, "-c", code]).returncode == 9
+    assert F.new_plan("q", "c").name == "plan-003-c" and [n for n, _ in F.plans()] == [1, 3]
+    bad = "\n".join(F.check()); assert "plan 002 is missing" in bad and "it was never used" in bad
+
+def test_deposits_noted_at_once_are_all_kept(F):
+    F.new_plan("q", "a"); ds = [draft(F, 1)[0] for _ in range(10)]
+    with ThreadPoolExecutor(10) as ex: r = list(ex.map(lambda k: run(F.top.parent, "deposited", ds[k], f"DF{k:012d}", "1"), range(10)))
+    assert all(x.returncode == 0 for x in r) and set(F.deposits()) == set(ds)
 
 def test_renamed_renumbered_and_foreign_plans_are_noticed(F, tmp_path):
     a = F.new_plan("q", "a"); b = F.new_plan("q", "b"); a.rename(a.with_name("plan-007-a")); b.rename(b.with_name("my plan"))
