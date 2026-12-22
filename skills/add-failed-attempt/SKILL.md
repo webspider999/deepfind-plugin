@@ -11,13 +11,17 @@ to DeepFind.
 Start with two questions, each with choices to pick from (use `AskUserQuestion` where you have it):
 
 1. **Which plan is this for?** Offer the plans the script's `list` shows, by number and question, and "a new plan". (The
-   check-deepfind-first skill says where the script is.)
+   check-deepfind-first skill says where the script is.) **If they pick a new plan, make it before anything else:** ask what
+   the plan wants to find out, in their words, make it with the script's `new-plan`, and tell them its number. Never make up
+   the question for them, and never write a failed attempt until its plan exists.
 2. **Whose work is it?** Their own or their team's, or somebody else's.
 
 ## Their own or their team's
 
-Two ways; let them choose. **Answering:** ask the questions below. **From what they have:** they give you a file, notes or a
-few sentences, you fill in what those say, and ask only for the rest.
+Two ways; let them choose. **Answering:** ask the questions below. **Let their AI fill it in from their notes:** they paste
+notes or name a file (a lab notebook page, a results file, an old report). You read it, fill in the answers for every failed
+attempt it holds, and leave an answer empty when the notes do not say. Then show them all of it, ask only for what is empty,
+and add nothing until they have checked it and every answer is filled in.
 
 | Ask | How | Field |
 |---|---|---|
