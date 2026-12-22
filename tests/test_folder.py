@@ -1,0 +1,72 @@
+"""The deepfind/ folder's script. Run: python3 -m pytest -q tests"""
+import importlib.util, json, subprocess, sys, shutil
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import pytest
+S = Path(__file__).parents[1] / "skills/check-deepfind-first/scripts/deepfind_folder.py"
+spec = importlib.util.spec_from_file_location("ff", S); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+D = {"format_version": "0.1", "summary": "s", "claim": "c"}
+def run(root, *a): return subprocess.run([sys.executable, str(S), *a, "--root", str(root)], capture_output=True, text=True)
+def draft(F, n, name="x", **k):
+    i, f = F.new_draft(n, name); f.write_text(json.dumps({**D, **k})); return i, f
+@pytest.fixture
+def F(tmp_path): (tmp_path / "proj").mkdir(); return m.Folder(tmp_path / "proj")
+
+def test_plans_are_numbered_in_order_and_a_number_is_never_used_again(F):
+    a = F.new_plan("Q one?", "One"); b = F.new_plan("Q two?", "two")
+    assert (a.name, b.name) == ("plan-001-one", "plan-002-two") and F.check() == []
+    shutil.rmtree(b); assert F.new_plan("Q three?", "three").name == "plan-003-three"
+    assert any("plan 002 is missing" in x for x in F.check())
+
+def test_two_sessions_at_once_get_different_numbers(tmp_path):
+    F = m.Folder(tmp_path); F.new_plan("first", "first")
+    with ThreadPoolExecutor(8) as ex: r = list(ex.map(lambda k: run(tmp_path, "new-plan", f"q{k}", f"s{k}"), range(12)))
+    assert all(x.returncode == 0 for x in r), [x.stderr for x in r if x.returncode]
+    assert [n for n, _ in F.plans()] == list(range(1, 14)) and F.check() == [] and F.project()["last_plan"] == 13
+
+def test_renamed_renumbered_and_foreign_plans_are_noticed(F, tmp_path):
+    a = F.new_plan("q", "a"); b = F.new_plan("q", "b"); a.rename(a.with_name("plan-007-a")); b.rename(b.with_name("my plan"))
+    bad = "\n".join(F.check()); assert "says plan 1" in bad and "my plan" in bad and "plan 001 is missing" in bad
+    (tmp_path / "other").mkdir(); G = m.Folder(tmp_path / "other"); g = G.new_plan("q", "g"); shutil.copytree(g, F.plans_dir / "plan-008-g")
+    assert any("belongs to another project" in x for x in F.check())
+
+def test_drafts_have_their_own_id_and_all_are_listed(F):
+    F.new_plan("q", "a"); F.new_plan("q", "b"); i, f = draft(F, 1); j, _ = draft(F, 2)
+    assert m.DRAFT_ID.match(i) and i != j and [x[0] for x in F.drafts()] == [i, j]
+    out = run(F.top.parent, "list").stdout; assert i in out and j in out and "only here, not on DeepFind" in out
+    (f.parent / "notes.json").write_text("{}"); assert any("no draft ID in its name" in x for x in F.check())
+    with pytest.raises(m.Problem): F.new_draft(9, "x")
+
+def test_a_deposited_draft_keeps_both_ids_and_a_change_is_noticed(F):
+    F.new_plan("q", "a"); i, f = draft(F, 1); F.deposited(i, "DF000000043457", "1")
+    assert F.state(i, f, "plan 001") == "on DeepFind as DF000000043457, version 1"
+    f.write_text(json.dumps({**D}, indent=4)); assert "CHANGED" not in F.state(i, f, "plan 001")
+    f.write_text(json.dumps({**D, "claim": "c2"})); assert "CHANGED HERE SINCE" in F.state(i, f, "plan 001")
+    F.deposited(i, "DF000000043457", "2"); assert F.state(i, f, "plan 001").endswith("version 2")
+    j, _ = draft(F, 1)
+    for bad in ((j, "DF000000043457", "1"), (i, "DF000000043458", "1"), (j, "DF900000000001", "1"), (j, "DF1", "1"), ("DRAFT-20261221-000000", "DF000000043459", "1"), (j, "DF000000043459", "0")):
+        with pytest.raises(m.Problem): F.deposited(*bad)
+    f.unlink(); assert any("still on DeepFind" in x for x in F.check())
+
+def test_an_earlier_project_brings_every_plan_and_stays_apart(F, tmp_path):
+    (tmp_path / "old").mkdir(); O = m.Folder(tmp_path / "old"); O.new_plan("q", "a"); O.new_plan("q", "b"); i, f = draft(O, 1); j, _ = draft(O, 2)
+    F.new_plan("q", "mine"); n, to, bad = F.use_project(tmp_path / "old"); assert (n, bad) == (2, [])
+    assert {x[0] for x in F.drafts()} == {i, j} and len(F.plans()) == 1 and F.check() == []
+    f.write_text(json.dumps({**D, "claim": "new"})); F.use_project(tmp_path / "old"); assert len(F.drafts()) == 2
+    assert json.loads(next(p for k, p, _ in F.drafts() if k == i).read_text())["claim"] == "new"
+    with pytest.raises(m.Problem): F.deposited(i, "DF000000043457", "1")
+    for p in (F.top.parent, tmp_path): 
+        with pytest.raises(m.Problem): F.use_project(p)
+
+def test_a_lost_project_file_or_broken_draft_stops_and_changes_nothing(F):
+    F.new_plan("q", "a"); i, f = draft(F, 1); f.write_text("{"); assert any("cannot be read" in x for x in F.check()); assert run(F.top.parent, "list").returncode == 0
+    F.file.unlink(); r = run(F.top.parent, "new-plan", "q", "b"); assert r.returncode == 1 and "is missing but there are plans" in r.stderr and len(F.plans()) == 1
+
+def test_odd_names_and_questions(F):
+    d = F.new_plan("Does {x} | y\nwork?", "../../Ünsafe name!"); assert d.parent == F.plans_dir and F.check() == [] and "Does (x) | y work?" in (d / "plan.md").read_text()
+    with pytest.raises(m.Problem): F.new_plan("q", "!!!")
+    with pytest.raises(m.Problem): F.new_plan("  ", "a")
+
+def test_from_a_subfolder_it_finds_the_projects_top(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)]); (tmp_path / "a/b").mkdir(parents=True)
+    r = subprocess.run([sys.executable, str(S), "new-plan", "q", "s"], cwd=tmp_path / "a/b", capture_output=True, text=True); assert r.stdout.strip() == str(tmp_path / "deepfind/plans/plan-001-s")

@@ -1,6 +1,6 @@
 ---
 name: add-failed-attempt
-description: Use when the person wants to add a failed attempt that did not come from this session, such as an old experiment, a lab result, work done with another AI, or a failure they read about. Asks a few questions and writes it into the plan's own folder, where it limits later proposals.
+description: Use when the person wants to add a failed attempt that did not come from this session, such as an old experiment, a lab result, work done with another AI, or a failure they read about. Asks a few questions, mostly choices, and writes it into the plan's own folder, where it limits later proposals.
 ---
 
 # Add a failed attempt from elsewhere
@@ -8,31 +8,46 @@ description: Use when the person wants to add a failed attempt that did not come
 The person knows of a failure this project should learn from. Put it in the folder of the plan it bears on. Nothing is sent
 to DeepFind.
 
-First ask which plan it is for (list the plans in `deepfind/README.md`; the check-deepfind-first skill says how the folder
-is laid out), and whether it is their own or their team's work, or somebody else's.
+Start with two questions, each with choices to pick from (use `AskUserQuestion` where you have it):
+
+1. **Which plan is this for?** Offer the plans the script's `list` shows, by number and question, and "a new plan". (The
+   check-deepfind-first skill says where the script is.)
+2. **Whose work is it?** Their own or their team's, or somebody else's.
 
 ## Their own or their team's
 
-Ask only what they have not told you, a few questions at a time, in plain words. If they give you files, read those first.
+Two ways; let them choose. **Answering:** ask the questions below. **From what they have:** they give you a file, notes or a
+few sentences, you fill in what those say, and ask only for the rest.
 
-1. What did you expect to work? (`claim`, written so it could be true or false)
-2. What did you test it on, and how many? (`tested_on`)
-3. How did you test it? (`method`)
-4. What happened, with the numbers if you have them, and how many times did you see it? (`outcome`)
-5. What kind of failure was it? (`failure_type`)
-6. Does it count against the idea: yes, no, or unclear? (`counts_against_claim`)
-7. Would it fail elsewhere too, or only in this setup or sample? (`transferability`)
-8. What field is it in, when did you get the result, and who did the work: people, an AI, or both? (`field`,
-   `dates.result`, `performed_by`: `humans`, `ai_agent` or `mixed`)
-9. Is it written up or shared anywhere? (`links`; optional)
+| Ask | How | Field |
+|---|---|---|
+| What did you expect to work? | their words, as something that could be true or false | `claim` |
+| What did you test it on, and how many? | their words and a number | `tested_on` |
+| How did you test it? | their words | `method` |
+| What happened? How many times did you see it? | their words, with numbers if they have them | `outcome` |
+| What kind of failure was it? | **choose:** no effect found; the opposite effect; did not replicate; did not reproduce; stopped early; method dead end; dropped before a real test | `failure_type` |
+| Does it count against the idea? | **choose:** yes; no; unclear | `counts_against_claim` |
+| Where did it fail? | **choose:** the code broke down; the task was misread; the method did not work; the idea is contradicted; the measure could not tell | `Failure layer:` |
+| Would it fail elsewhere too? | **choose:** expected to; not necessarily, tied to this setup; not necessarily, tied to this sample; I can't say | `transferability` |
+| Who did the work? | **choose:** people; an AI; both | `performed_by`: `humans`, `ai_agent`, `mixed` |
+| What field, and when did you get the result? | the field and at least the year | `field`, `dates.result` |
+| Is it written up or shared anywhere? | links; optional | `links` |
 
-Write it as the record-failed-attempt skill's template and rules say, in the plan's `failed-attempts/`, with a new draft ID
-in the file's name, and with these differences: `origin` is `deposit`; `depositor` is `{"kind": "person"}`, with a name only
-if they ask to be named. Use their words for what happened and their answer for what it counts against. Leave out what they
-do not know; never fill a gap yourself. If they cannot say what was tested or what happened, it is a note, not a failed
-attempt: put it in `plan.md`.
+- Where the table says **choose**, offer exactly those choices and write the format's own value for the one they pick, as the
+  record-failed-attempt skill lists them. Never put their own words in such a field, and never pick for them: if you
+  suggest one, say it is your suggestion.
+- Ask two to four at a time, and skip what they have already told you.
+- Use their words for what happened. Leave out what they do not know; never fill a gap yourself. If they cannot say what was
+  tested or what happened, it is a note, not a failed attempt: put it in the plan's `plan.md`.
+- No patient information, and nothing they may not share.
 
-Read it back to them and correct it until they say it is right. No patient information, and nothing they may not share.
+Get the ID and path from the script's `new-draft`, and write the attempt as the record-failed-attempt skill's template and
+rules say, with these differences: `origin` is `deposit`; `depositor` is `{"kind": "person"}`, with a name only if they ask
+to be named. Read it back to them and correct it until they say it is right.
+
+Then ask whether they have another. They can add as many as they like: keep the plan, the field and who did the work from
+the last one unless they say otherwise. If they give you many at once, write them all, then show them together, one line
+each with its four choices, to correct in one go.
 
 ## Somebody else's
 

@@ -18,15 +18,17 @@ Draft no record for:
 DeepFind does not take deposits from outside yet. The draft stays in this project until deposits open. Tell the
 person that in one line when you write the first draft. It works for them all the same: every later proposal in this plan
 is checked against it. Depositing is their choice, and only they can do it.
+Tell them once what it would give them: kept only here, a failed attempt can be lost with this computer or session, and
+other projects do not see it unless it is brought in; on DeepFind it has a permanent ID, and every project of theirs can
+find it.
 
 ## Where the draft goes
 
-In this plan's own folder, `deepfind/plans/<the plan>/failed-attempts/`, at the top of the project: always there, without
-asking, so the next proposal is limited by it. The check-deepfind-first skill says how the `deepfind/` folder is laid out
-and what a plan is; if this plan has no folder yet, make it as that skill says. The file is
-`DRAFT-<YYYYMMDD>-<six characters from 0-9 and a-f>-<short-slug>.json` (`openssl rand -hex 3` gives the six). That is the
-draft's own ID, deposited or not; it is not a DeepFind ID. Never put it in a temporary folder, and never delete it or undo
-it when a run is reset.
+In this plan's own folder in the project's `deepfind/` folder: always there, without asking, so the next proposal is
+limited by it. The check-deepfind-first skill says how the folder is laid out, what a plan is, and where its script is.
+Run the script's `new-draft <plan number> <short-slug>`: it prints the attempt's own ID (`DRAFT-...`) and the full path of
+its file. Give the curator that path, and never make up an ID or a path yourself. If the question has no plan yet, make
+one with `new-plan` first. Never delete the file or undo it when a run is reset.
 
 If the plan already holds a failed attempt with the same claim, setup and method, do not write a second one: tell the
 curator to read it with the new run's files and add the new run to it.

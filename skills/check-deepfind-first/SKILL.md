@@ -30,48 +30,69 @@ drop or keep an idea on DeepFind's account. Never answer as if a search had list
 
 ## The project's `deepfind/` folder
 
-Everything this plugin keeps is in one folder, always named `deepfind/`, at the top of the project: the top folder of its
-git repository (`git rev-parse --show-toplevel`), or, without git, the folder the person opened. Use it even when the
-experiment runs in a subfolder, a scratch folder or `/tmp`. Each plan has its own folder, holding only what was used and
-made for that plan, so nothing kept for one plan misleads another:
+Everything this plugin keeps is in one folder, always named `deepfind/`, at the top of the project, also when the
+experiment runs in a subfolder, a scratch folder or `/tmp`. One project, one folder. Each plan has its own folder inside
+it, holding only what was used and made for that plan, so nothing kept for one plan misleads another:
 
 ```
 deepfind/
-  README.md                       one line per plan: its folder, its question, its state
+  README.md                       every plan in order: number, question, folder (the script writes it)
   plans/
-    2026-12-21-l2-normalise-knn/
+    plan-001-l2-normalise-knn/
       plan.md                     the question, each proposal, the map of the research space
-      from-deepfind.md            the DeepFind records used for this plan, and those rejected, each with why
+      from-deepfind.md            the records used for this plan, and those rejected, each with why
       failed-attempts/            this plan's own failed attempts, one file each
       dropped.md                  ideas dropped before running, and the record each rests on
+    plan-002-...
+  earlier-projects/               failed attempts brought in from another project, when the person asks
 ```
 
+**A script keeps it in order. Never number, name, move or rename these yourself.** It is `scripts/deepfind_folder.py` in
+this skill's own folder; run it with Python 3 from anywhere in the project:
+
+| Command | What it does |
+|---|---|
+| `check` | Says what is missing, renamed, out of place or unreadable. Run it first, every time. |
+| `list` | Every plan, and every failed attempt with its ID, its file, and whether it is on DeepFind. |
+| `new-plan "<question>" <short-slug>` | Makes the next plan's folder. Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
+| `new-draft <plan number> <short-slug>` | Gives a new failed attempt its ID and its file's path. |
+| `use-project <path>` | Brings in every failed attempt from every plan of an earlier project. |
+| `deposited <draft ID> <DeepFind ID> <version>` | Notes that the person submitted a draft. |
+
+- If `check` finds a problem, tell the person what it says before you go on. Repair nothing by guessing, and never delete
+  or renumber anything.
 - **A plan is one research question** (what is tested, on what, toward which result), with every experiment run for it. A
   new question is a new plan; another setting of the same idea is not. In a long run, one plan holds many experiments.
+- **A plan belongs to one project only.** Never copy one into another project. When the person starts a new project and
+  asks to use an earlier one, run `use-project` with the earlier project's path: its failed attempts from all its plans
+  come in, kept apart under `earlier-projects/`, and each is adopted or rejected for a plan like any record.
 - **`from-deepfind.md`** has one line per record: its ID, the link from its `Cite:` line, used or rejected, why for this
   plan, and the date it was last read. Do not copy a record's text into it: open the record when you need its words.
-- **A failed attempt's own ID** is `DRAFT-<YYYYMMDD>-<six characters from 0-9 and a-f>`, for example
-  `DRAFT-20261221-7c3a9e` (`openssl rand -hex 3` gives the six), and its file is `<that ID>-<short-slug>.json`. It has this
-  ID whether or not it is ever deposited. It is this project's label only: never write it as a DeepFind ID or cite it as
-  a DeepFind record. If the attempt is deposited later, add its DeepFind ID beside it in `plan.md`; the draft's ID stays.
-- Never keep the folder in a temporary place. If the person has told you not to change the project, put it where they
-  allow, and tell them its full path and that the next run will not find it by itself.
-- Never delete it, clean it away or undo it when a run is reset.
+- **A failed attempt always has its own ID,** `DRAFT-<date>-<six characters>`, deposited or not. It is the project's label
+  only: never write it as a DeepFind ID or cite it as a DeepFind record. Once deposited it has both.
+- **When a deposited attempt changes here,** `list` says so. Tell the person the copy on DeepFind is now out of date, and
+  prepare the update for them. Only they can submit it, signed in with ORCID. Deposits are not open yet.
+- If the person has told you not to change the project, use `--root` with a folder they allow, and tell them its full path
+  and that the next run will not find it by itself. Never use a temporary folder otherwise.
+- Never clean the folder away or undo it when a run is reset.
 - Do not commit it unless the person has told you to commit. Tell them once that it is there to commit: in a cloud
   session it is lost when the session ends unless it is committed and pushed, and in a public repository anyone can read
   it, unpublished ideas included.
+- Without Python 3, make the same folders by hand, with the next free number, and say that no script checked them.
 - A `deepfind-drafts/` folder from an earlier version of this plugin is read as an earlier plan's failed attempts. Leave
   it where it is.
 
 ## Before each experiment
 
-1. **Open this plan's folder first,** or make it if the question is new. Read its `plan.md`, `dropped.md` and every file in
-   `failed-attempts/`: an idea this plan already ran to a failure, or dropped, is the closest record there is. At the
-   start of each run, open every DeepFind record listed as used in `from-deepfind.md` again: if one is withdrawn, or has a
-   new version, decide on it again and say in `plan.md` which proposals rested on it.
-   Then look at the project's other plans: their failed attempts and dropped ideas. One that may bear on this plan is
-   adopted or rejected like any record (step 5). List it in this plan's `from-deepfind.md` under "From this project's
-   other plans", by its draft ID and path, and leave the file where it is. The others stay out of this plan.
+1. **Run the script's `check`, then `list`.** That is every plan and every failed attempt of this project: none is skipped.
+   Open this plan's folder, or make it with `new-plan` if the question is new, and read its `plan.md`, `dropped.md` and
+   every file in `failed-attempts/`: an idea this plan already ran to a failure, or dropped, is the closest record there
+   is. At the start of each run, open every DeepFind record listed as used in `from-deepfind.md` again: if one is
+   withdrawn, or has a new version, decide on it again and say in `plan.md` which proposals rested on it.
+   Then go through the failed attempts of the project's other plans and of earlier projects, and their dropped ideas. One
+   that may bear on this plan is adopted or rejected like any record (step 5), and listed in this plan's
+   `from-deepfind.md` under "From this project's other plans" or "From earlier projects", by its draft ID. Leave the file
+   where it is. The others stay out of this plan.
 2. **Name what you are about to test.** The treatment, method or intervention, and what it is tested on (a condition, a
    population, a dataset, a system). Write them as plain names.
 3. **Search DeepFind.** Call `deepfind_search` with the names together, then with each alone if the first lists nothing.
