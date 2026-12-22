@@ -53,7 +53,7 @@ elsewhere. A small program in the plugin draws them from the files in your `deep
 | Anywhere, or with a screen reader | The same thing in plain words, in the chat. Ask for it in words. |
 
 A private page holds the plan or attempt it shows, unpublished work included, and is kept by Claude, not DeepFind. Your agent
-asks before the first one. Only you can open it unless you share it.
+makes it without asking. Only you can open it unless you share it. If you do not want pages, tell your agent to use words.
 
 The cards are built to WCAG 2.2 AA: they work with a keyboard alone, at 400% zoom, in light and dark.
 

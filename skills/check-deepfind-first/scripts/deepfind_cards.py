@@ -113,7 +113,15 @@ class Cards:
         for i, f, w in F.drafts():
             try: drafts[i] = self.view(i, f, w, dep)
             except (OSError, ValueError, Problem, AttributeError, TypeError, KeyError) as x: unreadable.append(f"{i}: {x}")
-        plans = [{"n": n, "question": ff.load(d / "plan.json")["question"], "map": F.read_map(d), "dropped": F.read_dropped(d)} for n, d in F.plans()]
+        plans = []
+        for n, d in F.plans():
+            m = F.read_map(d); k = F.marks(n); R = m["routes"]
+            plans.append({"n": n, "question": ff.load(d / "plan.json")["question"], "map": m, "dropped": F.read_dropped(d),
+                          "done": bool(k["finished"]) or bool(R) and not m["next"] and not any(r["state"] in ("open", "unexplored") for r in R)})
+            # new: written since the person last answered in this plan, and not checked by them yet
+            for i, v in drafts.items():
+                if v["plan"] == n:
+                    v["written"] = k["written"].get(i, ""); v["new"] = bool(v["written"] > k["answered"] and v["by"] != "you" and not v["deposit"] and len(v["ticks"]) < 4)
         found = {i: {"items": g["found"], "added": g["added"]} for i, _, g in F.notes() if g}
         last = max([F.project()["last_plan"]] + [p["n"] for p in plans])
         return {"plans": plans, "drafts": drafts, "found": found, "unreadable": unreadable, "next_plan": last + 1, "fields": FIELDS,
@@ -182,9 +190,10 @@ class Cards:
 
     def notes(self, b): return {"notes": self.F.give_notes(b["text"])}
     def answer(self, b): self.F.answer(b["plan"], b["title"], b["choice"], b["note"]); return {}
+    def finish(self, b): self.F.finish(b["plan"]); return {}
     def answer_dropped(self, b): self.F.answer_dropped(b["plan"], b["index"], b["choice"]); return {}
 
-    DO = {"save_draft": save_draft, "new_plan": new_plan, "add": add, "add_found": add_found, "notes": notes, "answer": answer, "answer_dropped": answer_dropped}
+    DO = {"save_draft": save_draft, "new_plan": new_plan, "add": add, "add_found": add_found, "notes": notes, "answer": answer, "finish": finish, "answer_dropped": answer_dropped}
 
 
     # a page: what it holds, and what comes back from it
@@ -192,7 +201,7 @@ class Cards:
         """only what this view needs: a page may leave this computer, so it never holds the rest of the folder"""
         s = self.state(); v, _, a = start.partition("/")
         n = int(a) if v in ("plan", "dropped") else s["drafts"][a]["plan"] if v == "draft" else None
-        s["plans"] = [p if p["n"] == n else {"n": p["n"], "question": p["question"], "brief": True, "map": {"routes": [], "next": None, "answer": None}, "dropped": []}
+        s["plans"] = [p if p["n"] == n else {"n": p["n"], "question": p["question"], "brief": True, "done": False, "map": {"routes": [], "next": None, "answer": None}, "dropped": []}
                       for p in s["plans"] if p["n"] == n or v in ("add", "notes", "changed")]
         s["drafts"] = {i: d for i, d in s["drafts"].items() if (n is not None and d["plan"] == n) or i == a or (v == "changed" and d["deposit"] and d["deposit"]["changed"])}
         s["found"] = {i: f for i, f in s["found"].items() if i == a}; s["unreadable"] = s["unreadable"] if v == "plan" else []
@@ -209,7 +218,7 @@ class Cards:
         if b.get("project") != self.F.project()["project"]: raise Problem("this message is from a card of another project; nothing was saved")
         log = self.F.top / "from-cards.json"; done = ff.load(log) if log.exists() else {}; made, out = {}, []
         for a in b["actions"]:
-            what = {"save_draft": f"changes to {a.get('id')}", "answer": f"your answer on plan {a.get('plan')}", "answer_dropped": f"your answer on a dropped idea in plan {a.get('plan')}",
+            what = {"save_draft": f"changes to {a.get('id')}", "answer": f"your answer on plan {a.get('plan')}", "finish": f"that you are done with plan {a.get('plan')}", "answer_dropped": f"your answer on a dropped idea in plan {a.get('plan')}",
                     "new_plan": "the new plan", "add": "a failed attempt", "add_found": "the failed attempts from your notes"}.get(a.get("do"))
             if not what: out.append("Not saved: something this version does not know"); continue
             if a["uid"] in done: made["new-" + a["uid"]] = done[a["uid"]].get("plan"); out.append(f"Saved before: {what}"); continue
@@ -237,14 +246,19 @@ class Cards:
         if v == "plan":
             p = plan(int(a)); R = p["map"]["routes"]; x = p["map"]["next"]; o += [f"# Plan {p['n']:03d}: {p['question']}", ""]; met = [r for r in R if r["state"] == "met"]
             if met: o += [f"Congrats! {len(met)} of {len(R)} routes met the bar set before the run.", ""]
+            D = sorted(((i, d) for i, d in s["drafts"].items() if not d["deposit"]), key=lambda z: z[1]["written"], reverse=True); D.sort(key=lambda z: not z[1]["new"])
+            if D:
+                o += ["## " + ("Now that you're done, please submit your failed attempts to DeepFind" if p["done"] or met else "Check your failed attempts and submit them to DeepFind"), "",
+                      "It helps the world and the research community: nobody has to repeat them. All rights stay yours. Submitting is not open yet; checking is.", ""]
+                o += [f"- {'NEW, just written: ' if d['new'] else ''}{i}: {d['values']['summary']} ({len(d['ticks'])} of 4 judgement calls checked by you)" for i, d in D] + [""]
             for g in dict.fromkeys(r["group"] for r in R):
                 o += [f"## {g}", ""] + [f"- {r['name']}: {STATE_WORDS[r['state']]}{' (next)' if r['next'] else ''}. {r['why']}" + (f" [{', '.join(r['ids'])}]" if r["ids"] else "") for r in R if r["group"] == g] + [""]
             if not R: o += ["Your AI has not drawn this plan's map yet.", ""]
             if x:
                 o += [f"## Next experiment, proposed by your AI, not from DeepFind: {x['title']}", "", f"- What it does: {x['what']}"] + [f"- Record used: {z['id']}: {z['why']}" for z in x["used"]] + [f"- Rejected: {z['id']}: {z['why']}" for z in x["rejected"]] + [f"- Fails if: {x['fails_if']}"]
                 w = p["map"]["answer"]; o += [f"- Your answer: {ff.ANSWERS[w['choice']]}{': ' + w['note'] if w['note'] else ''}" if w else "- To answer, say: run it, change it (and how), or not this one", ""]
-            D = s["drafts"]
-            if D: o += ["## Failed attempts in this plan", ""] + [f"- {i}: {d['values']['summary']} ({len(d['ticks'])} of 4 judgement calls checked; {where(d)})" for i, d in D.items()] + [""]
+            D = {i: d for i, d in s["drafts"].items() if d["deposit"]}
+            if D: o += ["## Already on DeepFind", ""] + [f"- {i}: {d['values']['summary']} ({where(d)})" for i, d in D.items()] + [""]
             if p["dropped"]: o += [f"Ideas dropped or waiting: {len(p['dropped'])}. Ask to see them.", ""]
         elif v == "draft":
             d = s["drafts"][a]; V = d["values"]; o += [f"# Failed attempt draft {a}", "", "Not a DeepFind record. " + ("Added by you." if d["by"] == "you" else f"Written by {d['by']}, your own AI agent.") + " DeepFind has not seen or checked it.", "",

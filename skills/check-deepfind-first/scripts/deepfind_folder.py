@@ -5,6 +5,8 @@
     deepfind_folder.py new-draft <plan number> <short-slug>   prints the file path for a new failed attempt
     deepfind_folder.py set-map <plan number> <file.json>      put the plan's map and next experiment in its folder
     deepfind_folder.py drop <plan number> <file.json>         log an idea that a DeepFind record rules out
+    deepfind_folder.py answer <plan number> <run|change|reject> [note]   what the person answered in the chat
+    deepfind_folder.py finish <plan number>                   the person is done with this plan
     deepfind_folder.py keep-notes <file>                      keep notes the person gave in the chat; prints their notes ID
     deepfind_folder.py found <notes ID> <file.json>           the failed attempts found in notes the person gave
     deepfind_folder.py answers                                what the person answered or gave you in the cards
@@ -183,7 +185,21 @@ class Folder:
         d = self.plan(number) / "failed-attempts"; have = {i for i, *_ in self.drafts()}
         while True:
             i = f"DRAFT-{dt.date.today():%Y%m%d}-{secrets.token_hex(3)}"
-            if i not in have: return i, d / f"{i}-{slug(name)}.json"
+            if i not in have: self.mark(number, written=i); return i, d / f"{i}-{slug(name)}.json"
+
+    # what the card needs to tell new from old: when each draft was made, when the person last answered, whether they are done
+    def marks(self, number):
+        f = self.plan(number) / "card.json"
+        return {"written": {}, "answered": "", "finished": "", **(load(f) if f.exists() else {})}
+
+    def mark(self, number, written=None, **k):
+        x = self.marks(number); t = dt.datetime.now(dt.timezone.utc).isoformat(timespec="microseconds")
+        if written: x["written"][written] = t
+        for a, on in k.items(): x[a] = t if on else ""
+        save(self.plan(number) / "card.json", x)
+
+    def finish(self, number):
+        with only_one(self.top): self.mark(number, finished=True)
 
     def drafts(self):
         """(ID, file, where) for every failed attempt this project can use: its plans first, then earlier projects"""
@@ -285,6 +301,7 @@ class Folder:
             old = self.read_map(d)
             m = {"routes": routes, "next": p, "answer": old["answer"] if p and p == old["next"] else None, "written": now()}
             self._put_map(d, m)
+            if p and p != old["next"] and self.marks(number)["finished"]: self.mark(number, finished=False)
         return d / "plan.md"
 
     def _put_map(self, d, m):
@@ -316,6 +333,7 @@ class Folder:
             m = self.read_map(d)
             if not m["next"] or m["next"]["title"] != title: raise Problem("your AI has changed the proposal since. Reload to see it.")
             m["answer"] = {"choice": choice, "note": note, "at": now()}; self._put_map(d, m)
+            self.mark(number, answered=True)
 
     def read_dropped(self, d):
         f = d / "dropped.json"
@@ -391,6 +409,7 @@ class Folder:
         o = []
         for n, d in self.plans():
             m = self.read_map(d); a = m["answer"]
+            if self.marks(n)["finished"]: o.append(f"plan {n:03d}: the person is done with it")
             if a: o.append(f"plan {n:03d}, \"{m['next']['title']}\": {ANSWERS[a['choice']]}" + (f": {a['note']}" if a["note"] else "") + f" ({a['at']})")
             for y in self.read_dropped(d):
                 if y["state"] == "waiting": o.append(f"plan {n:03d}, waiting for the person: {y['idea']} ({y['id']})")
@@ -448,16 +467,24 @@ def main(argv):
         k = argv.index("--root"); root = argv[k + 1]; argv = argv[:k] + argv[k + 2:]
     if not argv: raise Problem(__doc__)
     F = Folder(find_root(root)); cmd, a = argv[0], argv[1:]
-    want = {"new-plan": 2, "new-draft": 2, "set-map": 2, "drop": 2, "found": 2, "keep-notes": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
+    want = {"new-plan": 2, "new-draft": 2, "set-map": 2, "drop": 2, "found": 2, "keep-notes": 1, "finish": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
+    if cmd == "answer" and len(a) in (2, 3) and a[0].isdigit():
+        n = int(a[0]); p = F.read_map(F.plan(n))["next"]
+        if not p: raise Problem("this plan has no proposal to answer")
+        F.answer(n, p["title"], a[1], a[2] if len(a) == 3 else ""); print("Noted."); return 0
     if cmd not in want or len(a) != want[cmd]: raise Problem(__doc__)
     if cmd == "new-plan": print(F.new_plan(*a))
     elif cmd == "new-draft":
         if not a[0].isdigit(): raise Problem("give the plan's number")
-        i, f = F.new_draft(int(a[0]), a[1]); print(f"{i}\n{f}")
+        with only_one(F.top): i, f = F.new_draft(int(a[0]), a[1])
+        print(f"{i}\n{f}")
     elif cmd in ("set-map", "drop"):
         if not a[0].isdigit(): raise Problem("give the plan's number")
         print((F.set_map if cmd == "set-map" else F.drop)(int(a[0]), a[1]))
     elif cmd == "found": F.found(*a); print("Ready for the person to check.")
+    elif cmd == "finish":
+        if not a[0].isdigit(): raise Problem("give the plan's number")
+        F.finish(int(a[0])); print("Noted. Make the plan's card again: it now asks for the failed attempts.")
     elif cmd == "keep-notes": print(F.give_notes(Path(a[0]).read_text(encoding="utf-8")))
     elif cmd == "answers": print("\n".join(F.answers()) or "Nothing from the person yet.")
     elif cmd == "list":

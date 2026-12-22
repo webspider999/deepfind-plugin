@@ -121,10 +121,12 @@ Write one JSON object in DeepFind's format 0.1
 
 ## Show the draft to the person
 
-Show it as a card: `deepfind_cards.py draft <draft ID>`, live or as a page, as the check-deepfind-first skill says. In the chat,
-show it in plain words, never as code unless they ask.
+Put the failed attempt on the plan's map (the check-deepfind-first skill says how) and show the plan's card again, by itself, without
+asking. The new attempt is at its top, marked new, for the person to read, check and submit. Do not write the draft out in the
+chat, and do not make a page of its own for it. Say in one or two sentences that a new failed attempt is waiting for their check:
+their own AI agent wrote it from the run's files, and DeepFind has not seen or checked it.
 
-Put this above the draft, with the curator's model named as it names itself:
+If they ask for it in words, put this above it, with the curator's model named as it names itself:
 
 > **Draft, not a DeepFind record.** Written by <model>, your own AI agent, from this run's files. DeepFind has not seen or
 > checked it. Whether the result counts against the claim is the agent's reading: yours to check and change.

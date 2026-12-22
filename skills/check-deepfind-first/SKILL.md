@@ -63,6 +63,8 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
 | `set-map <plan number> <file.json>` | Puts the plan's map and next experiment in its folder; see "The next experiment". |
 | `drop <plan number> <file.json>` | Logs an idea a DeepFind record rules out; see step 7. |
 | `answers` | What the person answered in a card, and notes they gave you. Run it when they say "go on". |
+| `answer <plan number> <run\|change\|reject> "<note>"` | Notes what the person answered in the chat to the proposal. |
+| `finish <plan number>` | Notes that the person is done with the plan; its card then asks for the failed attempts. |
 | `keep-notes <file>` | Keeps notes the person gave you in the chat, and prints their notes ID. |
 | `list` | Every plan, and every failed attempt with its ID, its file, and whether it is on DeepFind. |
 | `new-plan "<question>" <short-slug>` | Makes the next plan's folder. Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
@@ -161,7 +163,8 @@ are its limits: they close dead ends, and your effort goes to what is left. Be a
 Do this when the person is planning research, or has told you to run on your own. If they are asking about a treatment for
 themselves or someone they care for, propose nothing.
 
-Put it in a part of its own, after the report, headed "Next experiment, proposed by your AI (not from DeepFind):".
+It goes on the plan's card, which marks it as proposed by their AI and not from DeepFind, never into the report. In words, head it
+"Next experiment, proposed by your AI (not from DeepFind):".
 
 1. **Draw the map** for this plan, each route in one of five states:
    - **Met its bar**: it was run and reached the bar set before the run. Give the numbers. It holds for what was tested; it is
@@ -200,30 +203,46 @@ date and that it was their decision.
 A route they reopen is open in this plan only; the record that closed it stays as it is. When they change a draft's answer,
 move its route to match. Only the plan's number and folder name stay as they are.
 
-**Show it as a card.** There is a way for every place they may be reading. Each one uses this folder's
-`scripts/deepfind_cards.py`, run with Python 3, and one of these views: `plan <number>` (the map, the next experiment, the plan's failed attempts), `draft <draft ID>`,
-`dropped <plan number>`, `add`, `notes <notes ID>` or `changed`.
+**The plan is always shown as its card, by itself.** Never wait to be asked for it, never ask whether to make it, and never
+write the map, a failed attempt or the proposal out in the chat instead. Show it as soon as the plan has a map, before the first
+run, and again after every run, with the new failed attempt in it. Showing the card runs nothing.
+
+`scripts/deepfind_cards.py` in this skill's folder draws it, run with Python 3. The view is almost always `plan <number>`: the new
+failed attempts to check at the top, the map, the next experiment, and a way into each draft. The other views are
+`draft <draft ID>`, `dropped <plan number>`, `add`, `notes <notes ID>` and `changed`. Never make a page of its own for one draft:
+the plan's card opens it.
 
 - **On their own computer: the live card.** Run the view alone, in the background. It opens in their browser, from their own
-  files, and sends nothing anywhere. Give them the link it prints. What they press is kept in the folder, not told to you: tell
-  them to say "go on" when they are done, then run `answers`.
+  files, and sends nothing anywhere. Give them the link it prints. It follows the folder: after a run, tell them to reload it.
+  What they press is kept in the folder, not told to you: tell them to say "go on" when they are done, then run `answers`.
 - **In a cloud session, or when they are on another device than this computer: a page.** Add `--page <file.html>`, in a
-  temporary folder. The first time in a session, tell them what it holds (that view of their plan, unpublished work included)
-  and that publishing puts it on their Claude account at a link only they can open unless they share it; publish once they say
-  yes. Publish the file exactly as the script wrote it, as a private artifact; never read it in, retype it or shorten it. If you
-  cannot publish, send them the file, or tell them where it is. The page cannot write to the folder: they press "Copy for my AI"
-  and paste the message here. Save the whole message to a file, character for character, and run `deepfind_cards.py apply
-  <file>`. It says what was saved and what was not: tell them both, then run `answers`. Never write or change such a message
-  yourself. After you change the plan, make the page again and publish it to the same link.
-- **In words.** When they ask for it, use a screen reader or a terminal, or do not want a page, add `--text` and show all of
-  what it prints, in its order. They can answer in the chat, and you make the change. This always works, so never leave someone
-  with only a link that does not open.
+  temporary folder, and publish the file as a private artifact, at once. You may look at what it holds first, but publish it
+  exactly as the script wrote it: never retype, restyle or shorten it. One plan has one page: publish it again to the same
+  link after each run, and after you save what they pasted, never while they may be filling it in. The first time, add one
+  line: the page is on their Claude account and only they can open it unless they share it. If you cannot publish, send them
+  the file. The page cannot write to the folder: they press "Copy for my AI" and paste the message here. Save the whole
+  message to a file, character for character, and run `deepfind_cards.py apply <file>`. It says what was saved and what was
+  not: tell them both, then run `answers`. Never write or change such a message yourself.
+- **In words.** Only when they ask for words, use a screen reader, or no card can open: add `--text` and show all of what it
+  prints, in its order. They can answer in the chat, and you make the change.
 
-If they say which way they prefer, keep to it. "Run it" is their go-ahead for that proposal alone, whichever way they say it.
+**What you say beside the card is short:** what the run found, in two or three sentences with its numbers; that a new failed
+attempt is at the top of the card for them to check, when there is one; and what you wait for. The checked report on DeepFind's
+records comes before it. End there: the map, the draft and the proposal are on the card.
+
+If they answer a proposal in the chat, record it with the folder script's `answer <plan number> run|change|reject "<note>"`, only
+as they said it: the card tells new drafts from old ones by it. "Run it" is their go-ahead for that proposal alone, whichever
+way they say it.
+
+**Ask for the failed attempts.** A failed attempt nobody checks helps nobody. After each run that failed, say that the new one is
+waiting for their check. When a route has met its bar, when no route is left open, or when they say they are done (then run
+`finish <plan number>` and show the card again), ask once, in these words or close to them: "Now that you're done, please submit
+your failed attempts to DeepFind. It helps the world and the research community, and all rights stay yours." Say that submitting
+is not open yet, and that checking them now is what is left to do. Do not ask again if they say no.
 
 **When they ask to see a failed attempt of theirs,** by its draft ID, its plan or in their own words, find it with the
 script's `list`, open its file and show all of it in plain words, one part at a time, with its draft ID, its plan and whether
-it is on DeepFind. Offer its card. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
+it is on DeepFind. The plan's card opens it too. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
 
 **When they ask to submit failed attempts,** one, several or every one in the plan, show which are not on DeepFind yet (the
 script's `list`), and for each whether they have checked its four judgement calls: whether it counts against the claim, the
@@ -237,9 +256,9 @@ quotation marks.
 
 ## Before you report
 
-Send your report, without the "Next experiment" part, to `deepfind_check_answer`, the connector's hallucination checker, and
+Send your report on the records, without your proposal, to `deepfind_check_answer`, the connector's hallucination checker, and
 fix every problem it lists. Send the fixed report again, and give only a report it returns no problem for. Add nothing
-after the check but the "Next experiment" part. It checks by code: IDs, quotations, the parts' headings, claims about
+after the check but the short lines beside the card. It checks by code: IDs, quotations, the parts' headings, claims about
 what DeepFind holds, sizes no record gives, suggested routes, targets or drug classes in your reading that no record
 names. It cannot find a statement that is wrong in meaning; read against the records for that.
 

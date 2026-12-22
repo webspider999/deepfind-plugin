@@ -91,3 +91,19 @@ def test_every_view_has_words(F, tmp_path):
     assert "tried, not settled" in C.words("plan/1"); w = C.words("draft/" + i); assert "Not a DeepFind record" in w and "0 of 4 checked" in w and "None" not in w
     assert "None" in C.words("dropped/1") and "has changed here" in C.words("changed")
     for k, v in dc.CALL_WORDS.items(): assert set(v[1]) == set(ff.CALLS[k])
+
+def test_a_new_draft_stands_apart_until_the_person_answers_or_checks_it(F, tmp_path):
+    """Web, 22 Dec 2026: "it isn't obvious that it's my new draft, what if there were other drafts from before?" """""
+    C = dc.Cards(F.top.parent); nxt = {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}
+    def run(name, title): i, f = F.new_draft(1, name); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": {**nxt, "title": title}}); return i
+    new = lambda: {i for i, d in C.state()["drafts"].items() if d["new"]}
+    a = run("a", "one"); assert new() == {a}; assert ff.main(["answer", "1", "run", "--root", str(F.top.parent)]) == 0
+    b = run("b", "two"); assert new() == {b}; w = C.words("plan/1"); assert w.index("NEW, just written: " + b) < w.index("- " + a)
+    v = C.state()["drafts"][b]; C.save_draft({"id": b, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}}); assert new() == set() and F.check() == []
+
+def test_a_finished_plan_asks_for_its_failed_attempts(F, tmp_path):
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); done = lambda: C.state()["plans"][0]["done"]
+    give(F, tmp_path, {"routes": [{**ROUTE, "ids": [i]}], "next": None}); assert not done() and "Now that you're done" not in C.words("plan/1")
+    C.finish({"plan": 1}); assert done() and "Now that you're done" in C.words("plan/1") and "done with it" in F.answers()[0]
+    give(F, tmp_path, {"routes": [ROUTE], "next": {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}}); assert not done()
+    give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None}); assert done()
