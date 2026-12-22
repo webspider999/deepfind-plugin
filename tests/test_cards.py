@@ -27,7 +27,7 @@ def test_the_template_follows_the_skills_own_rules():
     assert not re.search(r"lean|probabl|likely", " ".join(d["draft"]["why"].values()))
 
 @pytest.mark.parametrize("bad, says", [
-    ({**ROUTE, "state": "dead"}, "state is one of"), ({**ROUTE, "state": "ruled_out"}, "needs the ID"), ({**ROUTE, "ids": ["DF900000010917"]}, "neither"),
+    ({**ROUTE, "state": "dead"}, "state is one of"), ({**ROUTE, "state": "ruled_out"}, "needs the ID"), ({**ROUTE, "ids": ["DF900000000001"]}, "neither"),
     ({**ROUTE, "ids": ["DRAFT-20261222-000000"]}, "neither"), ({**ROUTE, "state": "met", "why": "it worked"}, "numbers"), ({**ROUTE, "state": "ruled_out", "ids": ["DF000000043457"], "next": True}, "never on a route"),
     ({**ROUTE, "why": "x --> y"}, "may not hold"), ({**ROUTE, "extra": 1}, "only group")])
 def test_a_map_that_would_mislead_is_refused(F, tmp_path, bad, says):
