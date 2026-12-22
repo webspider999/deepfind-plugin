@@ -28,15 +28,29 @@ prefix. If a call answers "try again" or a gateway error, retry it once: the too
 reached, say so in the report, under "No record", as "DeepFind could not be reached; nothing was checked", and do not
 drop or keep an idea on DeepFind's account. Never answer as if a search had listed nothing.
 
+## Where this project's failed attempts are kept
+
+In one folder, `deepfind-drafts/`, at the top of the project: the top folder of its git repository (`git rev-parse
+--show-toplevel`), or, without git, the folder the person opened. Use that folder even when the experiment itself runs in
+a subfolder, a scratch folder or `/tmp`, so the next run finds what this one learned.
+
+- Never keep it in a temporary folder. If the person has told you not to change the project, put it where they allow, and
+  tell them its full path and that the next run will not find it by itself.
+- Keep it when a run is reset: never delete it, clean it away or undo it with the code it came from.
+- Do not commit it unless the person has told you to commit. Tell them once that it is there to commit: in a cloud
+  session it is lost when the session ends unless it is committed and pushed, and in a public repository anyone can read
+  it.
+
 ## Before each experiment
 
 1. **Read this project's own record first.** Before DeepFind, read what this project already knows failed: every draft
-   in `deepfind-drafts/`, and every `Dropped:` line in the run's notes or log and in `deepfind-drafts/dropped.md`. An
+   in the project's `deepfind-drafts/`, and every `Dropped:` line in its `dropped.md` and in the run's notes or log. An
    idea this project already ran to a failure, or dropped, is the closest record there is.
 2. **Name what you are about to test.** The treatment, method or intervention, and what it is tested on (a condition, a
    population, a dataset, a system). Write them as plain names.
 3. **Search DeepFind.** Call `deepfind_search` with the names together, then with each alone if the first lists nothing.
-   Read the words it says it did not read: a record listed is listed for the other names only.
+   Read the words it says it did not read: a record listed is listed for the other names only. There is no limit on
+   searches: search every idea, also one that comes up during a run, under every name it goes by.
 4. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
    was tested on, the method, the outcome, how far it holds, whether it counts against its claim, its known problems
    and answer notes. Never judge a record from its first line or from the search listing.
@@ -63,9 +77,9 @@ drop or keep an idea on DeepFind's account. Never answer as if a search had list
    headings say what the records hold, and only that. A route under "Started, never tested", "Outside a failure's
    limits" or "No record" is one DeepFind holds no failure for, not one shown to work.
 7. **When a record shows the same idea already failed under the same setup**, say so and say which record it rests on.
-   If the person has told you to run on your own (an overnight loop, for example), drop the idea yourself and log the
-   decision where the run keeps its notes (its log or notes file; if it has none, `deepfind-drafts/dropped.md`), one line
-   per idea:
+   If the person has told you to run on your own (overnight, or while they are away), drop the idea yourself and carry
+   on. Otherwise ask them whether to drop it or run it anyway, and wait for the answer. Log every dropped idea in the
+   project's `deepfind-drafts/dropped.md`, one line per idea:
 
    `Dropped: <the idea> — DeepFind <ID> (<the link from its Cite: line>): <what that attempt found, in its own words>`
 

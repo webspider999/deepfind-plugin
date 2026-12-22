@@ -21,7 +21,7 @@ project or on DeepFind.
 |---|---|---|
 | `check-deepfind-first` (skill) | Before each experiment | Reads your project's own failed attempts, then DeepFind's. Adopts or rejects each record that bears on the plan, with the reason, and reports them with their IDs. |
 | `record-failed-attempt` (skill) | When a run fails | Hands the run's own files to the curator, and shows you the draft. |
-| `failure-curator` (agent) | Started by `record-failed-attempt` | Drafts the record in `deepfind-drafts/`. It is not the agent that ran the experiment. |
+| `failure-curator` (agent) | Started by `record-failed-attempt` | Drafts the record in `deepfind-drafts/`, at the top of your project. It is not the agent that ran the experiment. |
 
 ## What DeepFind holds
 

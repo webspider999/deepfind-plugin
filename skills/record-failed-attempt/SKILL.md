@@ -14,13 +14,23 @@ Draft no record for:
   test the idea, so note it in the run's notes;
 - an idea dropped because of a DeepFind record: log the `Dropped:` line instead, as the check-deepfind-first skill says.
 
-DeepFind does not take deposits from outside yet. The draft stays in this project, in `deepfind-drafts/`, until deposits
-open. Tell the person that in one line when you write the first draft.
+DeepFind does not take deposits from outside yet. The draft stays in this project until deposits open. Tell the
+person that in one line when you write the first draft.
+
+## Where the draft goes
+
+In `deepfind-drafts/` at the top of the project: the top folder of its git repository (`git rev-parse --show-toplevel`),
+or, without git, the folder the person opened. Not in the folder the experiment ran in, and never in a temporary folder.
+If the person has told you not to change the project, put it where they allow, and tell them its full path and that the
+next run will not find it by itself. Never delete it or undo it when a run is reset. Do not commit it unless the person
+has told you to commit; tell them once that it is there to commit: in a cloud session it is lost when the session ends
+unless it is committed and pushed, and in a public repository anyone can read it.
 
 ## Who writes the draft
 
 Not you, the agent that ran the attempt. Start the `failure-curator` agent (this plugin's) with only the attempt's own
-files: the change that was tried (its diff or commit), the run's log or output, the run's notes, and this skill. It reads
+files: the change that was tried (its diff or commit), the run's log or output, the run's notes, and this skill, and with
+the full path to write the draft to. It reads
 those, writes the draft, and stops. Do not edit its claim, outcome or answer; if you think it is wrong, say so to the
 person beside the draft. A curator that has not seen your reasoning cannot carry your hopes for the idea into the record.
 
