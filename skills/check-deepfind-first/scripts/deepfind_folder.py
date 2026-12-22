@@ -3,6 +3,10 @@
 
     deepfind_folder.py new-plan "<question>" <short-slug>     make the next plan's folder; prints its path
     deepfind_folder.py new-draft <plan number> <short-slug>   prints the file path for a new failed attempt
+    deepfind_folder.py set-map <plan number> <file.json>      put the plan's map and next experiment in its folder
+    deepfind_folder.py drop <plan number> <file.json>         log an idea that a DeepFind record rules out
+    deepfind_folder.py found <notes ID> <file.json>           the failed attempts found in notes the person gave
+    deepfind_folder.py answers                                what the person answered or gave you in the cards
     deepfind_folder.py list                                   every plan and failed attempt this project can use
     deepfind_folder.py check                                  say what is missing, renamed, out of place or unreadable
     deepfind_folder.py use-project <path>                     bring in an earlier project's failed attempts, all plans
@@ -28,11 +32,20 @@ PLAN = re.compile(r"^plan-(\d{3,})-([a-z0-9]+(?:-[a-z0-9]+)*)$")
 DRAFT = re.compile(r"^(DRAFT-\d{8}-[0-9a-f]{6})-[a-z0-9]+(?:-[a-z0-9]+)*\.json$")
 DRAFT_ID = re.compile(r"^DRAFT-\d{8}-[0-9a-f]{6}$")
 FILES = {
-    "plan.md": "# Plan {n:03d}: {q}\n\nState: open\n\n## Map\n\n### Ruled out, as tested\n\n### Tried, not settled\n\n"
-               "### Open (your AI's judgement)\n\n### Unexplored\n\n## Proposals\n",
+    "plan.md": "# Plan {n:03d}: {q}\n\nState: open\n\n" + "<!-- map: the script writes this part from map.json -->\n## Map\n\nNo routes yet.\n<!-- end of map -->\n\n## Notes\n",
     "from-deepfind.md": "# Records for plan {n:03d}\n\nEach line: ID, link, used or rejected, why for this plan, date last read.\n\n"
                         "## Used\n\n## Rejected\n\n## From this project's other plans\n\n## From earlier projects\n",
     "dropped.md": "# Ideas dropped in plan {n:03d}, before running\n"}
+
+
+DF = re.compile(r"^DF(?!9)\d{12}$")
+STATES = {"met": "Met its bar", "open": "Open (your AI's judgement)", "unexplored": "Unexplored", "tried": "Tried, not settled",
+          "ruled_out": "Ruled out, as tested"}
+MARK = re.compile(r"<!-- map: .*?-->\n.*?<!-- end of map -->", re.S)
+CALLS = {"counts_against_claim": ("yes", "unclear", "no"),
+         "failure_type": ("null_result", "opposite_result", "failed_replication", "failed_reproduction", "stopped_early", "method_dead_end", "abandoned"),
+         "failure_layer": ("implementation", "communication", "method", "hypothesis", "measurement"),
+         "transferability": ("broad", "setup_bound", "sample_bound", "unknown")}
 
 
 class Problem(Exception):
@@ -78,8 +91,19 @@ def find_root(given):
 
 
 def content(path):
-    """a draft's content, however it is laid out in the file"""
-    return hashlib.sha256(json.dumps(load(path), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    """a draft's content, however it is laid out in the file; which calls the person ticked is not part of it"""
+    d = load(path)
+    if isinstance(d.get("draft"), dict): d["draft"] = {k: v for k, v in d["draft"].items() if k == "why"}
+    return hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def text(d, key, where, need=True, most=2000):
+    v = d.get(key, "")
+    if not isinstance(v, str) or len(v) > most: raise Problem(f"{where}: {key} must be text, {most} characters at most")
+    v = " ".join(v.split())
+    if need and not v: raise Problem(f"{where}: {key} is missing")
+    if "<!--" in v or "-->" in v: raise Problem(f"{where}: {key} may not hold <!-- or -->")
+    return v
 
 
 @contextlib.contextmanager
@@ -104,6 +128,10 @@ def only_one(top):
         yield
     finally:
         f.close()
+
+
+ANSWERS = {"run": "Run it", "change": "Change it", "reject": "Not this one"}
+NOTES = re.compile(r"^NOTES-\d{8}-[0-9a-f]{6}$")
 
 
 class Folder:
@@ -185,7 +213,7 @@ class Folder:
         all_ = self.deposits()
         for i, x in all_.items():
             if (i == draft) != (x["deepfind_id"] == df): raise Problem(f"{i} is already noted as {x['deepfind_id']}")
-        all_[draft] = {"deepfind_id": df, "version": int(version), "content": content(path), "noted": now()}
+        all_[draft] = {"deepfind_id": df, "version": int(version), "content": content(path), "as_deposited": load(path), "noted": now()}
         save(self.top / "deposits.json", all_)
 
     def state(self, draft, path, where):
@@ -212,6 +240,164 @@ class Folder:
             if n: save(to / "from.json", {"project": q["project"], "name": q["name"], "path": str(other.top.parent), "brought_in": now()})
             return n, to, bad
 
+    def ids(self, given, where):
+        """IDs a map or a proposal rests on: this project's own drafts, or issued DeepFind records"""
+        mine = {i: f for i, f, _ in self.drafts()}
+        if not isinstance(given, list): raise Problem(f"{where}: ids must be a list")
+        for i in given:
+            if not isinstance(i, str) or not (DF.match(i) or i in mine): raise Problem(f"{where}: {i} is neither a failed attempt of this project nor an issued DeepFind ID")
+        return mine
+
+    def read_map(self, d):
+        f = d / "map.json"
+        return load(f) if f.exists() else {"routes": [], "next": None, "answer": None}
+
+    def set_map(self, number, path):
+        new = load(Path(path)); d = self.plan(number); routes = []; nexts = 0
+        if set(new) - {"routes", "next"} or not isinstance(new.get("routes"), list) or not new["routes"]: raise Problem("the map needs routes (a list) and next (the proposal, or null), and nothing else")
+        for k, x in enumerate(new["routes"], 1):
+            w = f"route {k}"
+            if not isinstance(x, dict) or set(x) - {"group", "name", "state", "ids", "why", "next"}: raise Problem(f"{w}: only group, name, state, ids, why and next")
+            y = {"group": text(x, "group", w, most=120), "name": text(x, "name", w, most=200), "state": x.get("state"), "ids": x.get("ids", []), "why": text(x, "why", w, most=600), "next": x.get("next", False)}
+            if y["state"] not in STATES: raise Problem(f"{w}: state is one of {', '.join(STATES)}")
+            mine = self.ids(y["ids"], w)
+            if y["state"] in ("ruled_out", "tried") and not y["ids"]: raise Problem(f"{w}: '{STATES[y['state']]}' needs the ID it rests on")
+            if y["state"] == "ruled_out":
+                for i in y["ids"]:
+                    if i in mine and load(mine[i]).get("counts_against_claim") != "yes": raise Problem(f"{w}: {i} does not count against its claim, so it cannot rule a route out")
+            if y["state"] == "met" and not re.search(r"\d", y["why"]): raise Problem(f"{w}: say the numbers that met the bar")
+            if y["next"] is not False:
+                if y["next"] is not True or y["state"] not in ("open", "unexplored", "tried"): raise Problem(f"{w}: next is true or false, and never on a route that is ruled out or met its bar")
+                nexts += 1
+            routes.append(y)
+        if nexts > 1: raise Problem("only one route is next")
+        p = new.get("next")
+        if p is not None:
+            if not isinstance(p, dict) or set(p) - {"title", "what", "used", "rejected", "fails_if"}: raise Problem("the proposal has only title, what, used, rejected and fails_if")
+            q = {k: text(p, k, "the proposal") for k in ("title", "what", "fails_if")}
+            for k in ("used", "rejected"):
+                rows = p.get(k, [])
+                if not isinstance(rows, list) or any(not isinstance(z, dict) or set(z) != {"id", "why"} for z in rows): raise Problem(f"the proposal: {k} is a list of id and why")
+                self.ids([z["id"] for z in rows], f"the proposal, {k}"); q[k] = [{"id": z["id"], "why": text(z, "why", f"the proposal, {k}")} for z in rows]
+            p = q
+        with only_one(self.top):
+            old = self.read_map(d)
+            m = {"routes": routes, "next": p, "answer": old["answer"] if p and p == old["next"] else None, "written": now()}
+            self._put_map(d, m)
+        return d / "plan.md"
+
+    def _put_map(self, d, m):
+        f = d / "plan.md"; t = f.read_text(encoding="utf-8") if f.exists() else ""; part = self.map_text(m)
+        save(d / "map.json", m)
+        save(f, MARK.sub(lambda _: part, t, count=1) if MARK.search(t) else t.rstrip("\n") + "\n\n" + part + "\n")
+
+    @staticmethod
+    def map_text(m):
+        o = ["<!-- map: the script writes this part from map.json -->", "## Map", ""]
+        for s, name in STATES.items():
+            rs = [x for x in m["routes"] if x["state"] == s]
+            if rs: o += [f"### {name}", ""] + [f"- {x['group']}: {x['name']}{' (next)' if x['next'] else ''}{' [' + ', '.join(x['ids']) + ']' if x['ids'] else ''}. {x['why']}" for x in rs] + [""]
+        if not m["routes"]: o += ["No routes yet."]
+        p = m["next"]
+        if p:
+            o += ["## Next experiment, proposed by your AI (not from DeepFind)", "", f"**{p['title']}**", "", p["what"], ""]
+            for k in ("used", "rejected"): o += [f"- {k.capitalize()}: {z['id']}: {z['why']}" for z in p[k]]
+            o += [f"- Fails if: {p['fails_if']}"]
+            if m["answer"]: o += [f"- Your answer, {m['answer']['at']}: {ANSWERS[m['answer']['choice']]}" + (f": {m['answer']['note']}" if m["answer"]["note"] else "")]
+        return "\n".join(o).rstrip("\n") + "\n<!-- end of map -->"
+
+    def answer(self, number, title, choice, note):
+        """the person's answer to a proposal, given in the card"""
+        d = self.plan(number)
+        if choice not in ANSWERS: raise Problem("that is not one of the answers")
+        note = text({"note": note}, "note", "your answer", need=choice == "change")
+        with only_one(self.top):
+            m = self.read_map(d)
+            if not m["next"] or m["next"]["title"] != title: raise Problem("your AI has changed the proposal since. Reload to see it.")
+            m["answer"] = {"choice": choice, "note": note, "at": now()}; self._put_map(d, m)
+
+    def read_dropped(self, d):
+        f = d / "dropped.json"
+        return load(f)["ideas"] if f.exists() else []
+
+    def drop(self, number, path):
+        x = load(Path(path)); d = self.plan(number); w = "the dropped idea"
+        keys = ("idea", "on", "id", "link", "their_method", "their_on", "found", "advice", "reading")
+        if set(x) - {*keys, "waiting"}: raise Problem(f"{w}: only {', '.join(keys)} and waiting")
+        y = {k: text(x, k, w, need=k != "advice") for k in keys}
+        if not DF.match(y["id"]): raise Problem(f"{w}: {y['id']} is not an issued DeepFind ID")
+        if not re.fullmatch(re.escape(f"https://deepfind.com/r/{y['id']}") + r"(/v\d+)?", y["link"]): raise Problem(f"{w}: link is the one in the record's Cite line")
+        if x.get("waiting", False) not in (True, False): raise Problem(f"{w}: waiting is true or false")
+        y.update(state="waiting" if x.get("waiting") else "dropped", at=now())
+        with only_one(self.top):
+            ideas = self.read_dropped(d)
+            if any(z["idea"] == y["idea"] and z["id"] == y["id"] for z in ideas): raise Problem("this idea is already logged in this plan")
+            save(d / "dropped.json", {"ideas": ideas + [y]})
+            if y["state"] == "dropped": self._drop_line(d, y)
+        return d / "dropped.md"
+
+    def _drop_line(self, d, y, how=""):
+        f = d / "dropped.md"; t = f.read_text(encoding="utf-8") if f.exists() else ""
+        save(f, t.rstrip("\n") + f"\n\nDropped: {y['idea']} — DeepFind {y['id']} ({y['link']}): {y['found']}{how}\n")
+
+    def answer_dropped(self, number, k, choice):
+        d = self.plan(number)
+        if choice not in ("drop", "run"): raise Problem("that is not one of the answers")
+        with only_one(self.top):
+            ideas = self.read_dropped(d)
+            if not 0 <= k < len(ideas): raise Problem("that idea is not in the plan")
+            y = ideas[k]; old = y["state"]
+            if choice == "drop":
+                if old == "dropped": return
+                y["state"] = "dropped"; self._drop_line(d, y)
+            else:
+                y["state"] = "run_anyway"
+                f = d / "dropped.md"
+                if old == "dropped": save(f, f.read_text(encoding="utf-8").rstrip("\n") + f"\n\nTo be run anyway, by your decision of {now()}: {y['idea']}\n")
+            y["answered"] = now(); save(d / "dropped.json", {"ideas": ideas})
+
+    def give_notes(self, body):
+        if not isinstance(body, str) or not body.strip(): raise Problem("the notes are empty")
+        if len(body) > 2_000_000: raise Problem("the notes are too long for the card; tell your AI where the file is")
+        i = f"NOTES-{dt.date.today():%Y%m%d}-{secrets.token_hex(3)}"
+        with only_one(self.top):
+            self.project(make=True); (self.top / "notes").mkdir(exist_ok=True); save(self.top / "notes" / f"{i}.txt", body)
+        return i
+
+    def notes(self):
+        out = []
+        for f in sorted((self.top / "notes").glob("NOTES-*.txt")):
+            g = f.with_suffix(".found.json"); out.append((f.stem, f, load(g) if g.exists() else None))
+        return out
+
+    def found(self, notes, path):
+        f = self.top / "notes" / f"{notes}.txt"
+        if not NOTES.match(notes) or not f.is_file(): raise Problem(f"there are no notes {notes}")
+        items = load(Path(path)).get("found")
+        if not isinstance(items, list): raise Problem("found must be a list")
+        out = []
+        for k, x in enumerate(items, 1):
+            w = f"attempt {k}"; keys = ("name", "claim", "tested_on", "method", "outcome", "field", "year")
+            if not isinstance(x, dict) or set(x) - {*keys, *CALLS, "performed_by"}: raise Problem(f"{w}: only {', '.join((*keys, *CALLS, 'performed_by'))}")
+            y = {q: text(x, q, w, need=q == "name", most=20000) for q in keys}
+            for q, ok in {**CALLS, "performed_by": ("humans", "ai_agent", "mixed")}.items():
+                y[q] = x.get(q) or ""
+                if y[q] and y[q] not in ok: raise Problem(f"{w}: {q} is one of {', '.join(ok)}, or empty when the notes do not say")
+            out.append(y)
+        with only_one(self.top): save(f.with_suffix(".found.json"), {"found": out, "added": []})
+
+    def answers(self):
+        o = []
+        for n, d in self.plans():
+            m = self.read_map(d); a = m["answer"]
+            if a: o.append(f"plan {n:03d}, \"{m['next']['title']}\": {ANSWERS[a['choice']]}" + (f": {a['note']}" if a["note"] else "") + f" ({a['at']})")
+            for y in self.read_dropped(d):
+                if y["state"] == "waiting": o.append(f"plan {n:03d}, waiting for the person: {y['idea']} ({y['id']})")
+                elif y.get("answered"): o.append(f"plan {n:03d}, {y['idea']} ({y['id']}): {'drop it' if y['state'] == 'dropped' else 'run it anyway'} ({y['answered']})")
+        for i, f, g in self.notes():
+            if g is None: o.append(f"{i}: notes to read, {f}")
+        return o
+
     def index(self):
         p = self.project()
         rows = "".join(f"| {n:03d} | {load(d / 'plan.json')['question'].replace('|', '/')} | [{d.name}](plans/{d.name}/plan.md) |\n" for n, d in self.plans())
@@ -236,6 +422,12 @@ class Folder:
             except Problem as e: bad.append(str(e))
             for f in FILES:
                 if not (d / f).is_file(): bad.append(f"{d.name}/{f} is missing")
+            try:
+                self.read_dropped(d)
+                if (d / "map.json").exists() and (d / "plan.md").is_file():
+                    k = MARK.search((d / "plan.md").read_text(encoding="utf-8"))
+                    if not k or k[0] != self.map_text(self.read_map(d)): bad.append(f"{d.name}/plan.md: its map was changed by hand. Read the change, and put it in with set-map, or it is lost at the next one")
+            except (Problem, KeyError, TypeError) as e: bad.append(f"{d.name}: {e}")
             for f in sorted((d / "failed-attempts").glob("*.json")) if (d / "failed-attempts").is_dir() else []:
                 if not DRAFT.match(f.name): bad.append(f"{d.name}/failed-attempts/{f.name}: no draft ID in its name; it is not being used")
         for i, f, w in self.drafts():
@@ -255,12 +447,17 @@ def main(argv):
         k = argv.index("--root"); root = argv[k + 1]; argv = argv[:k] + argv[k + 2:]
     if not argv: raise Problem(__doc__)
     F = Folder(find_root(root)); cmd, a = argv[0], argv[1:]
-    want = {"new-plan": 2, "new-draft": 2, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
+    want = {"new-plan": 2, "new-draft": 2, "set-map": 2, "drop": 2, "found": 2, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
     if cmd not in want or len(a) != want[cmd]: raise Problem(__doc__)
     if cmd == "new-plan": print(F.new_plan(*a))
     elif cmd == "new-draft":
         if not a[0].isdigit(): raise Problem("give the plan's number")
         i, f = F.new_draft(int(a[0]), a[1]); print(f"{i}\n{f}")
+    elif cmd in ("set-map", "drop"):
+        if not a[0].isdigit(): raise Problem("give the plan's number")
+        print((F.set_map if cmd == "set-map" else F.drop)(int(a[0]), a[1]))
+    elif cmd == "found": F.found(*a); print("Ready for the person to check.")
+    elif cmd == "answers": print("\n".join(F.answers()) or "Nothing from the person yet.")
     elif cmd == "list":
         p = F.project(); print(f"{p['name']} ({p['project']})")
         for n, d in F.plans(): print(f"plan {n:03d}: {load(d / 'plan.json')['question']}\n  {d}")

@@ -40,6 +40,13 @@ both IDs. Kept only in the folder, it can be lost with your computer or session;
 your projects can find it. DeepFind does not take deposits yet. Whether a proposed experiment is a good idea is yours to
 judge.
 
+## Cards
+
+On your own computer your agent can open a plan or a failed attempt as a card in your browser: the plan's map, the next
+experiment with Run it, Change it and Not this one, each failed attempt to read and correct, and a form to add one from
+elsewhere. The cards are drawn by a small program in the plugin from the files in your `deepfind/` folder. Only your computer
+can open them, and they send nothing anywhere. They need Python 3.
+
 ## What DeepFind holds
 
 Clinical trials that stopped early, from ClinicalTrials.gov, and a few software and machine-learning dead ends from the
@@ -57,16 +64,27 @@ checker. See the [privacy page](https://deepfind.com/privacy).
 
 ## Install
 
+    /plugin install deepfind --marketplace webspider999/deepfind-plugin
+
+On a Claude Code older than 2.1.275, use two lines:
+
     /plugin marketplace add webspider999/deepfind-plugin
-    /plugin install deepfind@deepfind
+    /plugin install deepfind@deepfind-plugins
+
+### Turn on updates
+
+Claude Code does not update plugins like this one by itself unless you tell it to. Run `/plugin`, open Marketplaces, choose
+`deepfind-plugins` and turn on auto-update. To update by hand, choose Update marketplace in the same place.
 
 ### Claude Code on the web
 
-A cloud session reaches only the hosts its environment allows. Add `deepfind.com` to the environment's allowed network
-(the environment's network settings), or connect DeepFind in Claude's connectors: the skill uses that connector's tools
-when the plugin's own cannot reach deepfind.com. Claude Code on your own computer needs neither.
+Add DeepFind in Claude's connectors, with the address `https://deepfind.com/mcp`, and start a new session. That is all: a
+connector does not need its host allowed in the environment's network settings. Without the connector, you would have to add
+`deepfind.com` to the environment's allowed domains. The cards below do not open there; your agent shows the same things in
+the chat.
 
 ## Licence
 
 DeepFind's records are CC BY 4.0: share and adapt them, commercial use included, crediting each record by its ID and link,
-linking the licence, and saying if you changed it. This plugin's code and text: all rights reserved, DeepFind.
+linking the licence, and saying if you changed it. This plugin's code and text:
+all rights reserved, DeepFind. You may install and use it; you may not copy, change or republish it. See LICENSE.

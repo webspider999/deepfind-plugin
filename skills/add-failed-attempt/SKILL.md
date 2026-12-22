@@ -8,7 +8,15 @@ description: Use when the person wants to add a failed attempt that did not come
 The person knows of a failure this project should learn from. Put it in the folder of the plan it bears on. Nothing is sent
 to DeepFind.
 
-Start with two questions, each with choices to pick from (use `AskUserQuestion` where you have it):
+**On the person's own computer, open the card instead of asking here:** `deepfind_cards.py add`, as the check-deepfind-first
+skill says. It asks everything below, makes the new plan if they want one, and writes the attempt. If they give notes there,
+they come to you: `answers` shows where the notes are. Read them, write `{"found": [...]}` to a JSON file, one entry for each
+failed attempt of their own or their team's, with `name`, `claim`, `tested_on`, `method`, `outcome`, `field`, `year`,
+`failure_type`, `counts_against_claim`, `failure_layer`, `transferability` and `performed_by`, each empty when the notes do
+not say; give it to the folder script's `found <notes ID> <file>`, then open `deepfind_cards.py notes <notes ID>` for them
+to check. When they are done, update the plan's map.
+
+Where cards do not open, ask here. Start with two questions, each with choices to pick from (use `AskUserQuestion` where you have it):
 
 1. **Which plan is this for?** Offer the plans the script's `list` shows, by number and question, and "a new plan". (The
    check-deepfind-first skill says where the script is.) **If they pick a new plan, make it before anything else:** ask what
@@ -62,4 +70,4 @@ person has the source, say so on the line, and do not let it rule a route out.
 
 ## Then
 
-Update the plan's map in `plan.md`, as the check-deepfind-first skill says, and tell the person which proposals it changes.
+Update the plan's map, as the check-deepfind-first skill says, and tell the person which proposals it changes.

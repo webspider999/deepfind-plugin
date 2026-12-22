@@ -12,7 +12,7 @@ Draft no record for:
 
 - a run that never reached a result (it crashed, ran out of memory or time, or hit a bug in your own code): it did not
   test the idea, so note it in the run's notes;
-- an idea dropped because of a DeepFind record: log the `Dropped:` line in the plan's `dropped.md` instead, as the
+- an idea dropped because of a DeepFind record: log it with the folder script's `drop` instead, as the
   check-deepfind-first skill says.
 
 DeepFind does not take deposits from outside yet. The draft stays in this project until deposits open. Tell the
@@ -33,7 +33,7 @@ one with `new-plan` first. Never delete the file or undo it when a run is reset.
 If the plan already holds a failed attempt with the same claim, setup and method, do not write a second one: tell the
 curator to read it with the new run's files and add the new run to it.
 
-Then add the attempt to `plan.md` by its draft ID and update the plan's map: an attempt marked `yes` rules its route out as
+Then update the plan's map with the attempt's draft ID, through the script's `set-map`: an attempt marked `yes` rules its route out as
 tested; one marked `unclear` or `no` goes under "Tried, not settled".
 
 ## Who writes the draft
@@ -57,19 +57,28 @@ Write one JSON object in DeepFind's format 0.1
   "format_version": "0.1",
   "summary": "One plain sentence of at most 300 characters: what was tried, on what, what happened.",
   "claim": "The statement the attempt tested, written so it could be true or false (\"X lowers Y in Z\").",
-  "tested_on": {"description": "Exactly what it was tried on: data, system, population, version.", "sample_size": null, "sample_unit": null},
+  "tested_on": {"description": "Exactly what it was tried on: data, system, population, version.", "sample_size": 150, "sample_unit": "samples"},
   "method": {"description": "How it was tried, enough to repeat it."},
-  "outcome": {"description": "What happened, with the numbers: the measure, the values, the baseline. Failure layer: method. Reproducibility: one run, one seed."},
+  "outcome": {"description": "What happened, with the numbers: the measure, the values, the baseline. \nFailure layer: measurement\nReproducibility: one run, one seed"},
   "failure_type": "null_result",
-  "counts_against_claim": "yes",
+  "counts_against_claim": "unclear",
   "transferability": {"scope": "setup_bound", "does_not_apply_when": "Where this failure would not carry over."},
-  "advice": {"recommended_action": "change_method", "by": "depositor"},
   "field": "Computer Science",
   "origin": "agent_log",
   "performed_by": "ai_agent",
   "depositor": {"kind": "agent", "id": "<your model's name>", "name": "AI agent"},
   "dates": {"result": "<YYYY-MM-DD>"},
-  "links": {"code": "<https link to the commit that holds the change>"}
+  "links": {"code": "<https link to the commit that holds the change>"},
+  "draft": {
+    "why": {
+      "counts_against_claim": "One run. The folds varied by more than the 1-point target.",
+      "failure_type": "The mean accuracy was the same with and without it.",
+      "failure_layer": "The spread between folds is wider than the target, so the measure could not tell.",
+      "transferability": "Only this dataset and this setting were tried."
+    },
+    "files_read": ["change.diff", "run.log", "result.json"],
+    "curator": "deepfind plugin 0.2.3"
+  }
 }
 ```
 
@@ -82,10 +91,17 @@ Write one JSON object in DeepFind's format 0.1
   `opposite_result` only for an effect clearly the wrong way; a small miss within noise is `null_result` with `unclear`.
 - `transferability.scope`: `broad`, `setup_bound` (tied to this setup: model, dose, protocol, software), `sample_bound`
   (tied to this sample or dataset) or `unknown`.
-- `advice` is optional; `recommended_action` is `retry`, `change_method`, `narrow_claim` or `abandon_route`.
+- `draft` is this plugin's own part, not DeepFind's format, and is taken out when the attempt is submitted:
+  - `why`: one sentence of reason for each of the four judgement calls: what in the files made it that answer, with its
+    numbers. For `unclear`, say what stopped the run from settling it. Give no lean: never "leans negative", "probably no" or
+    "likely fails". A reason is what the files show, not a guess at what more data would say.
+  - `files_read`: every file the curator opened, so the person can see it kept to the run's own files.
+  - `curator`: this plugin and its version, as shown.
+- Give no `advice`: what to try next is not the curator's to say.
 - The outcome ends with two lines, until format 0.2 has fields for them: `Failure layer:` one of `implementation` (the
   attempt broke down in the code), `communication` (the task was misread), `method` (carried out, did not work),
-  `hypothesis` (the idea itself is contradicted) or `measurement` (the measure could not tell); and `Reproducibility:`
+  `hypothesis` (the idea itself is contradicted) or `measurement` (the measure could not tell: a result that could be
+  noise is always `measurement`, not `method`); and `Reproducibility:`
   the runs and seeds behind the result, and whether it was seen more than once. (Hanchun Wang's failure layers,
   arXiv:2606.21024.)
 
@@ -104,6 +120,9 @@ Write one JSON object in DeepFind's format 0.1
 - If a DeepFind record bore on an attempt that was run anyway, name that record's ID and link in the outcome.
 
 ## Show the draft to the person
+
+Open it as a card where cards open: `deepfind_cards.py draft <draft ID>`, as the check-deepfind-first skill says. In the chat,
+show it in plain words, never as code unless they ask.
 
 Put this above the draft, with the curator's model named as it names itself:
 

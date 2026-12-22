@@ -20,11 +20,18 @@ The `deepfind` connector in this plugin has three tools:
   as the registry lists them.
 - `deepfind_check_answer(answer)`: the hallucination checker; see "Before you report".
 
+## When this plugin is out of date
+
+This is version 0.2.3 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+tell the person once, in one line: "A newer DeepFind plugin is out. To get it: `/plugin`, Marketplaces, deepfind-plugins,
+Update marketplace." Then carry on.
+
 ## When DeepFind cannot be reached
 
-If the plugin's `deepfind` tools are missing or every call fails (in Claude Code on the web, the session's network may
-refuse deepfind.com), use the DeepFind connector of the app you run in if it has one: the same tools under another
-prefix. If a call answers "try again" or a gateway error, retry it once: the tools only read. If DeepFind still cannot be
+If the plugin's `deepfind` tools are missing or every call fails, use the DeepFind connector of the app you run in if it has
+one: the same tools under another prefix. In Claude Code on the web that is the usual way: the session's own network refuses
+deepfind.com unless the person allowed it, while a connector goes through Anthropic's servers. If there is no connector,
+tell the person once: "Add DeepFind in Claude's connectors (https://deepfind.com/mcp), then start a new session." If a call answers "try again" or a gateway error, retry it once: the tools only read. If DeepFind still cannot be
 reached, say so in the report, under "No record", as "DeepFind could not be reached; nothing was checked", and do not
 drop or keep an idea on DeepFind's account. Never answer as if a search had listed nothing.
 
@@ -53,6 +60,9 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
 | Command | What it does |
 |---|---|
 | `check` | Says what is missing, renamed, out of place or unreadable. Run it first, every time. |
+| `set-map <plan number> <file.json>` | Puts the plan's map and next experiment in its folder; see "The next experiment". |
+| `drop <plan number> <file.json>` | Logs an idea a DeepFind record rules out; see step 7. |
+| `answers` | What the person answered in a card, and notes they gave you. Run it when they say "go on". |
 | `list` | Every plan, and every failed attempt with its ID, its file, and whether it is on DeepFind. |
 | `new-plan "<question>" <short-slug>` | Makes the next plan's folder. Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
 | `new-draft <plan number> <short-slug>` | Gives a new failed attempt its ID and its file's path. |
@@ -130,12 +140,17 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
    part, "The next experiment" below.
 7. **When a record shows the same idea already failed under the same setup**, say so and say which record it rests on.
    If the person has told you to run on your own (overnight, or while they are away), drop the idea yourself and carry
-   on. Otherwise ask them whether to drop it or run it anyway, and wait for the answer. Log every dropped idea in this
-   plan's `dropped.md`, one line per idea:
+   on. Otherwise ask them whether to drop it or run it anyway, and wait for the answer. Log every such idea, asked about or
+   dropped, in the plan: write a JSON file outside the project's `deepfind/` folder and give it to the script's `drop`, which logs the line and
+   makes the card. Never write `dropped.md` yourself:
 
-   `Dropped: <the idea> — DeepFind <ID> (<the link from its Cite: line>): <what that attempt found, in its own words>`
+   `{"idea": "...", "on": "what you would have tested it on", "id": "DF...", "link": "the link from its Cite: line",
+   "their_method": "the record's method, in its own words", "their_on": "what it was tested on, in its own words",
+   "found": "what that attempt found, in its own words", "advice": "the source's advice, or empty", "reading": "why you think
+   it is the same idea", "waiting": true}`
 
-   Keep the line even when the run is reset, so the next person sees why the idea was not tried.
+   `waiting` is true when you are asking them, false when you dropped it on your own. Keep the log even when the run is
+   reset, so the next person sees why the idea was not tried.
 
 ## The next experiment
 
@@ -164,20 +179,36 @@ Put it in a part of its own, after the report, headed "Next experiment, proposed
    - what will count as failure, fixed now, before the run, and how many runs or seeds it takes to tell that from noise.
    A proposal must not repeat a route that is ruled out. If you think a ruled-out route deserves another look, say what is
    different this time in the record's own terms.
-3. **Write the map and the proposals to `plan.md`** before anything runs. After each run, add what happened: it met its bar
+3. **Put the map and the proposal in the plan** before anything runs: write them to a JSON file outside `deepfind/` and give
+   it to the script's `set-map`, which checks it and writes both `map.json` and the map part of `plan.md`. Never edit that
+   part by hand. Give the whole map each time:
+
+   `{"routes": [{"group": "Change the features", "name": "Standardise each feature", "state": "met | open | unexplored | tried
+   | ruled_out", "ids": ["DRAFT-... or DF..."], "why": "one or two sentences, with numbers", "next": true}], "next": {"title":
+   "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "..."}}`
+
+   After each run, give it again with what happened: it met its bar
    (mark it so, with the numbers, and congratulate the person), or it failed (its draft ID). Then update the map.
 4. **Then wait for the person,** who judges whether the idea is good. If they have told you to run on your own, check the
    proposal as "Before each experiment" says, run it, and carry on with the next, within the time and cost they gave you.
    Run only what runs on a computer: a trial, or any work on people, animals or in a lab, is proposed, never started.
 
 **The plan is the person's.** They can reword its question, add or remove routes, ask for more proposals, turn one down, and
-move any route to another state. Do what they say and write it in `plan.md`, with the date and that it was their decision.
+move any route to another state. Do what they say, give the script the changed map, and note under "Notes" in `plan.md` the
+date and that it was their decision.
 A route they reopen is open in this plan only; the record that closed it stays as it is. When they change a draft's answer,
 move its route to match. Only the plan's number and folder name stay as they are.
 
+**Show it as a card.** On the person's own computer, open the plan with this folder's `scripts/deepfind_cards.py`, run in the
+background with Python 3: `plan <number>` (the map, the next experiment, the plan's failed attempts), `draft <draft ID>`,
+`dropped <plan number>`, `add`, `notes <notes ID>` or `changed`. It opens in their browser, from their own files, and sends
+nothing anywhere. Give them the link it prints. What they press there is kept in the folder, not told to you: tell them to say
+"go on" when they are done, then run `answers`. "Run it" is their go-ahead for that proposal alone. In a cloud session the
+script says it cannot open: show the same things in the chat instead, in plain words.
+
 **When they ask to see a failed attempt of theirs,** by its draft ID, its plan or in their own words, find it with the
 script's `list`, open its file and show all of it in plain words, one part at a time, with its draft ID, its plan and whether
-it is on DeepFind. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
+it is on DeepFind. Open its card where cards open. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
 
 **When they ask to submit failed attempts,** one, several or every one in the plan, show which are not on DeepFind yet (the
 script's `list`), and for each whether they have checked its four judgement calls: whether it counts against the claim, the
