@@ -174,6 +174,10 @@ move any route to another state. Do what they say and write it in `plan.md`, wit
 A route they reopen is open in this plan only; the record that closed it stays as it is. When they change a draft's answer,
 move its route to match. Only the plan's number and folder name stay as they are.
 
+**When they ask to see a failed attempt of theirs,** by its draft ID, its plan or in their own words, find it with the
+script's `list`, open its file and show all of it in plain words, one part at a time, with its draft ID, its plan and whether
+it is on DeepFind. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
+
 **When they ask to submit failed attempts,** one, several or every one in the plan, show which are not on DeepFind yet (the
 script's `list`), and for each whether they have checked its four judgement calls: whether it counts against the claim, the
 kind of failure, where it failed, and whether it would fail elsewhere. One they have not checked is not ready; never tick a
