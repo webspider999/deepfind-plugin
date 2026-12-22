@@ -137,7 +137,7 @@ class Cards:
             if hashlib.sha256(raw).hexdigest() != b["seen"]: raise Problem("the file changed since this card was opened. Reload to see it.")
             d = json.loads(raw)
             if d.get("id"): raise Problem("this has a DeepFind ID: it is not a draft")
-            v = check_values(b["values"], split(d)); n = join(d, v)
+            old = split(d); v = check_values({**old, **b["values"]}, old); n = join(d, v)
             if split(n) != v: raise Problem("this text would not read back the same")
             ticks = {k: v[k] for k in CALLS if isinstance(b["ticks"], dict) and b["ticks"].get(k) is True and v[k]}
             if ticks or (n.get("draft") or {}).get("checked"): n["draft"] = {**(n.get("draft") or {}), "checked": ticks}
