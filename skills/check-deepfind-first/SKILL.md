@@ -206,8 +206,8 @@ A route they reopen is open in this plan only; the record that closed it stays a
 move its route to match. Only the plan's number and folder name stay as they are.
 
 **The plan is always shown as its card, by itself.** Never wait to be asked for it, never ask whether to make it, and never
-write the map, a failed attempt or the proposal out in the chat instead. Show it as soon as the plan has a map, before the first
-run, and again after every run, with the new failed attempt in it. Showing the card runs nothing.
+write the map, a failed attempt or the proposal out in the chat instead. Show it after every run, with the new failed
+attempt in it, and before a run when the person has something to decide or the run will take more than a few minutes. Showing the card runs nothing.
 
 `scripts/deepfind_cards.py` in this skill's folder draws it, run with Python 3. The view is almost always `plan <number>`: the new
 failed attempts to check at the top, the map, the next experiment, and a way into each draft. The other views are
@@ -243,7 +243,8 @@ way they say it.
 waiting for their check. When a route has met its bar, when no route is left open, or when they say they are done (then run
 `finish <plan number>` and show the card again), ask once, in these words or close to them: "Now that you're done, please submit
 your failed attempts to DeepFind. It helps the world and the research community, and all rights stay yours." Say that submitting
-is not open yet, and that checking them now is what is left to do. Do not ask again if they say no.
+is not open yet, and that checking them now is what is left to do. Stop there: do not list a draft's answers in the chat, do
+not say which you would pick, and do not argue with their being done. Do not ask again if they say no.
 
 **When they ask to see a failed attempt of theirs,** by its draft ID, its plan or in their own words, find it with the
 script's `list`, open its file and show all of it in plain words, one part at a time, with its draft ID, its plan and whether

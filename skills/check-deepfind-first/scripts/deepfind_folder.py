@@ -399,7 +399,8 @@ class Folder:
     def found(self, notes, path):
         f = self.top / "notes" / f"{notes}.txt"
         if not NOTES.match(notes) or not f.is_file(): raise Problem(f"there are no notes {notes}")
-        items = load(Path(path)).get("found")
+        given = load(Path(path)); items = given.get("found"); plan = given.get("plan")
+        if plan is not None: self.plan(plan)
         if not isinstance(items, list): raise Problem("found must be a list")
         out = []
         for k, x in enumerate(items, 1):
@@ -410,7 +411,7 @@ class Folder:
                 y[q] = x.get(q) or ""
                 if y[q] and y[q] not in ok: raise Problem(f"{w}: {q} is one of {', '.join(ok)}, or empty when the notes do not say")
             out.append(y)
-        with only_one(self.top): save(f.with_suffix(".found.json"), {"found": out, "added": []})
+        with only_one(self.top): save(f.with_suffix(".found.json"), {"found": out, "added": [], "plan": plan})
 
     def answers(self):
         o = []

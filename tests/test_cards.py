@@ -121,3 +121,9 @@ def test_everything_done_in_a_card_can_be_taken_back(F, tmp_path):
     assert back(0) == {"back": 0} and F.check() == []
     C.run({"do": "save_draft", "id": i, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}, "uid": u(7)}); f.write_text(f.read_text() + " ")
     with pytest.raises(ff.Problem, match="changed again since"): back(7)
+
+def test_notes_for_a_known_plan_open_on_that_plan(F, tmp_path):
+    F.new_plan("Second?", "s"); i = F.give_notes("tried it"); p = tmp_path / "f.json"
+    p.write_text(json.dumps({"plan": 2, "found": [{"name": "one"}]})); F.found(i, p); C = dc.Cards(F.top.parent); assert C.state()["found"][i]["plan"] == 2
+    p.write_text(json.dumps({"plan": 9, "found": [{"name": "one"}]}))
+    with pytest.raises(ff.Problem): F.found(i, p)

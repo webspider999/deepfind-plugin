@@ -122,7 +122,7 @@ class Cards:
             for i, v in drafts.items():
                 if v["plan"] == n:
                     v["written"] = k["written"].get(i, ""); v["new"] = bool(v["written"] > k["answered"] and v["by"] != "you" and not v["deposit"] and len(v["ticks"]) < 4)
-        found = {i: {"items": g["found"], "added": g["added"]} for i, _, g in F.notes() if g}
+        found = {i: {"items": g["found"], "added": g["added"], "plan": g.get("plan")} for i, _, g in F.notes() if g}
         last = max([F.project()["last_plan"]] + [p["n"] for p in plans])
         return {"plans": plans, "drafts": drafts, "found": found, "unreadable": unreadable, "next_plan": last + 1, "fields": FIELDS,
                 "year": dt.date.today().year}

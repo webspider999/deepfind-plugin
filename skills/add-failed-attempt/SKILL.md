@@ -8,14 +8,22 @@ description: Use when the person wants to add a failed attempt that did not come
 The person knows of a failure this project should learn from. Put it in the folder of the plan it bears on. Nothing is sent
 to DeepFind.
 
-**Offer the card first:** `deepfind_cards.py add`, live or as a page, as the check-deepfind-first skill says. Ask here instead if
-they would rather answer in words. It asks everything below, makes the new plan if they want one, and writes the attempt. If they give notes in
-the live card, they come to you: `answers` shows where the notes are. From a page they give notes in the chat: put them in a
-file, word for word, and run the folder script's `keep-notes <file>`, which prints the notes ID. Read them, write `{"found": [...]}` to a JSON file, one entry for each
-failed attempt of their own or their team's, with `name`, `claim`, `tested_on`, `method`, `outcome`, `field`, `year`,
-`failure_type`, `counts_against_claim`, `failure_layer`, `transferability` and `performed_by`, each empty when the notes do
-not say; give it to the folder script's `found <notes ID> <file>`, then open `deepfind_cards.py notes <notes ID>` for them
-to check. When they are done, update the plan's map.
+**Offer the card first:** `deepfind_cards.py add`, live or as a page, as the check-deepfind-first skill says. It asks everything
+below, makes the new plan if they want one, and writes the attempt. Ask here instead if they would rather answer in words.
+
+**When they give you notes,** in the chat or through the live card:
+
+1. Notes from the chat: put them in a file, word for word, and run the folder script's `keep-notes <file>`, which prints the
+   notes ID. Notes from the live card: `answers` shows where they are.
+2. Know the plan. If they told you which, or asked a new question, use it or make it now; otherwise leave it for the card.
+3. Read the notes and write `{"plan": <its number, if you know it>, "found": [...]}` to a JSON file, one entry for each failed
+   attempt of their own or their team's, with `name`, `claim`, `tested_on`, `method`, `outcome`, `field`, `year`, `failure_type`,
+   `counts_against_claim`, `failure_layer`, `transferability` and `performed_by`, each empty when the notes do not say. Give it to
+   the folder script's `found <notes ID> <file>`.
+4. Show `deepfind_cards.py notes <notes ID>`, by itself. Beside it say in two or three sentences what you found, what you had to
+   read into the notes, and how many answers are empty. Do not list the empty answers in the chat and do not suggest any: they
+   are theirs to give, on the card.
+5. When they are done, update the plan's map and show the plan's card.
 
 To ask here, start with two questions, each with choices to pick from (use `AskUserQuestion` where you have it):
 
