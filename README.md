@@ -49,11 +49,13 @@ elsewhere. A small program in the plugin draws them from the files in your `deep
 | Where you use Claude Code | What you get |
 |---|---|
 | Terminal, desktop app or VS Code, on your computer | The live card, in your browser. It saves by itself. Only your computer can open it, and it sends nothing anywhere. |
-| On the web, or from your phone | The same card as a private page on your Claude account. You press "Copy for my AI" and paste the message in the chat, and your agent saves your answers. |
+| On the web, or from your phone | The same card as a private page on your Claude account. You press "Copy for my AI" and paste the message in the chat, and your agent saves your answers. Nothing is sent before that. |
 | Anywhere, or with a screen reader | The same thing in plain words, in the chat. Ask for it in words. |
 
 A private page holds the plan or attempt it shows, unpublished work included, and is kept by Claude, not DeepFind. Your agent
 makes it without asking. Only you can open it unless you share it. If you do not want pages, tell your agent to use words.
+
+Everything you press on a card can be undone, one answer at a time, also after it was saved.
 
 The cards are built to WCAG 2.2 AA: they work with a keyboard alone, at 400% zoom, in light and dark.
 

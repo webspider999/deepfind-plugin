@@ -198,8 +198,15 @@ class Folder:
         for a, on in k.items(): x[a] = t if on else ""
         save(self.plan(number) / "card.json", x)
 
-    def finish(self, number):
-        with only_one(self.top): self.mark(number, finished=True)
+    def finish(self, number, on=True):
+        with only_one(self.top): self.mark(number, finished=on)
+
+    def set_answer(self, number, answer, answered):
+        """puts an earlier answer back, or none: undo"""
+        d = self.plan(number)
+        with only_one(self.top):
+            m = self.read_map(d); m["answer"] = answer; self._put_map(d, m)
+            save(d / "card.json", {**self.marks(number), "answered": answered})
 
     def drafts(self):
         """(ID, file, where) for every failed attempt this project can use: its plans first, then earlier projects"""

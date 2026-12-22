@@ -74,7 +74,7 @@ def test_a_page_holds_only_what_it_shows(F, tmp_path, monkeypatch):
     with pytest.raises(ff.Problem, match="outside"): dc.main(["plan", "1", "--page", str(F.top / "c.html"), *R])
 
 def test_a_pages_message_is_saved_once_and_only_as_written(F, tmp_path):
-    C = dc.Cards(F.top.parent); m = message(F, {"do": "new_plan", "question": "New?", "uid": "a1"}, {"do": "answer", "plan": 1, "choice": "run", "note": "", "uid": "a2"})
+    C = dc.Cards(F.top.parent); m = message(F, {"do": "new_plan", "question": "New?", "uid": "a1a1a1a1a1a1"}, {"do": "answer", "plan": 1, "choice": "run", "note": "", "uid": "a2a2a2a2a2a2"})
     with pytest.raises(ff.Problem, match="changed on the way"): C.apply(m.replace("New?", "Old?"))
     with pytest.raises(ff.Problem, match="another project"): C.apply(message(F, project="other"))
     with pytest.raises(ff.Problem, match="no card message"): C.apply("hello")
@@ -83,7 +83,7 @@ def test_a_pages_message_is_saved_once_and_only_as_written(F, tmp_path):
 
 def test_a_draft_changed_since_the_page_was_made_is_not_overwritten(F):
     C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); v = C.state()["drafts"][i]
-    b = {"do": "save_draft", "id": i, "seen": v["seen"], "values": {**v["values"], "method": "from the page"}, "ticks": {}, "uid": "b1", "before": []}
+    b = {"do": "save_draft", "id": i, "seen": v["seen"], "values": {**v["values"], "method": "from the page"}, "ticks": {}, "uid": "b1b1b1b1b1b1", "before": []}
     f.write_text(json.dumps({**json.loads(f.read_text()), "outcome": "changed by the agent"})); assert C.apply(message(F, b))[0].startswith("Not saved") and "changed by the agent" in f.read_text()
 
 def test_every_view_has_words(F, tmp_path):
@@ -107,3 +107,17 @@ def test_a_finished_plan_asks_for_its_failed_attempts(F, tmp_path):
     C.finish({"plan": 1}); assert done() and "Now that you're done" in C.words("plan/1") and "done with it" in F.answers()[0]
     give(F, tmp_path, {"routes": [ROUTE], "next": {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}}); assert not done()
     give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None}); assert done()
+
+def test_everything_done_in_a_card_can_be_taken_back(F, tmp_path):
+    """Web, 22 Dec 2026: "There is no undo so now you're stuck in this way and can't change anything" """
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [ROUTE], "next": {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}})
+    files = lambda: {str(x): x.read_bytes() for x in F.top.rglob("*") if x.is_file() and x.name not in (".lock", "from-cards.json") and "taken-back" not in str(x)}
+    was = files(); v = C.state()["drafts"][i]; u = lambda n: f"{n:012x}"; back = lambda n: C.run({"do": "undo", "of": [u(n)], "uid": u(99)})
+    at = {**{k: "some text of twenty letters" for k in ("claim", "tested_on", "method", "outcome")}, "field": "Computer Science", "year": "2026", "performed_by": "humans", "failure_type": "null_result", "counts_against_claim": "no", "failure_layer": "method", "transferability": "unknown"}
+    for n, b in enumerate(({"do": "answer", "plan": 1, "title": "t", "choice": "run", "note": ""}, {"do": "finish", "plan": 1, "on": True}, {"do": "save_draft", "id": i, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}}, {"do": "add", "plan": 1, "attempt": at})):
+        C.run({**b, "uid": u(n)}); assert files() != was; assert back(n) == {"back": 1}; now = files()
+        if b["do"] == "add": now = {k: json.loads(x) if k.endswith("card.json") else x for k, x in now.items()}; assert len(list(F.top.rglob("taken-back/*.json"))) == 1 and set(now) == set(was)
+        else: assert now == was, b
+    assert back(0) == {"back": 0} and F.check() == []
+    C.run({"do": "save_draft", "id": i, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}, "uid": u(7)}); f.write_text(f.read_text() + " ")
+    with pytest.raises(ff.Problem, match="changed again since"): back(7)

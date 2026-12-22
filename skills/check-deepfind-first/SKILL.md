@@ -74,7 +74,9 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
 
 - If `check` finds a problem, tell the person what it says before you go on. Repair nothing by guessing, and never delete
   or renumber anything.
-- **A plan is one research question** (what is tested, on what, toward which result), with every experiment run for it. A
+- **A plan is one research question:** the person's goal, not their first idea. Asked "I want 1 point more accuracy on iris; my
+  first idea is to L2-normalise", the question is "What raises accuracy on iris by at least 1 point?", and L2-normalising is one
+  route in it. It holds every experiment run toward that goal. A
   new question is a new plan; another setting of the same idea is not. In a long run, one plan holds many experiments.
 - **A plan belongs to one project only.** Never copy one into another project. When the person starts a new project and
   asks to use an earlier one, run `use-project` with the earlier project's path: its failed attempts from all its plans
@@ -221,13 +223,16 @@ the plan's card opens it.
   link after each run, and after you save what they pasted, never while they may be filling it in. The first time, add one
   line: the page is on their Claude account and only they can open it unless they share it. If you cannot publish, send them
   the file. The page cannot write to the folder: they press "Copy for my AI" and paste the message here. Save the whole
-  message to a file, character for character, and run `deepfind_cards.py apply <file>`. It says what was saved and what was
-  not: tell them both, then run `answers`. Never write or change such a message yourself.
+  message to a file, character for character, and run `deepfind_cards.py apply <file>`. It says what was saved, what was
+  taken back and what was not saved: tell them, then run `answers`. They may paste a second message that takes back part of the
+  first: apply it the same way, and stop what rested on the part they took back. Never write or change such a message yourself.
 - **In words.** Only when they ask for words, use a screen reader, or no card can open: add `--text` and show all of what it
   prints, in its order. They can answer in the chat, and you make the change.
 
-**What you say beside the card is short:** what the run found, in two or three sentences with its numbers; that a new failed
-attempt is at the top of the card for them to check, when there is one; and what you wait for. The checked report on DeepFind's
+**What you say beside the card is short:** what the run found, in two or three sentences with its numbers. When there is a new
+failed attempt, end on that: it is at the top of the card, waiting for them to read and check. Do not end on "Should I run it?"
+and offer no button or choice to run the next experiment in the chat: they answer that on the card, after the draft. Without a
+new failed attempt, end on what you wait for. The checked report on DeepFind's
 records comes before it. End there: the map, the draft and the proposal are on the card.
 
 If they answer a proposal in the chat, record it with the folder script's `answer <plan number> run|change|reject "<note>"`, only

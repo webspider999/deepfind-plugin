@@ -117,7 +117,7 @@ class Cards:
         for n, d in F.plans():
             m = F.read_map(d); k = F.marks(n); R = m["routes"]
             plans.append({"n": n, "question": ff.load(d / "plan.json")["question"], "map": m, "dropped": F.read_dropped(d),
-                          "done": bool(k["finished"]) or bool(R) and not m["next"] and not any(r["state"] in ("open", "unexplored") for r in R)})
+                          "finished": bool(k["finished"]), "done": bool(k["finished"]) or bool(R) and not m["next"] and not any(r["state"] in ("open", "unexplored") for r in R)})
             # new: written since the person last answered in this plan, and not checked by them yet
             for i, v in drafts.items():
                 if v["plan"] == n:
@@ -189,11 +189,76 @@ class Cards:
         return {"ids": ids}
 
     def notes(self, b): return {"notes": self.F.give_notes(b["text"])}
-    def answer(self, b): self.F.answer(b["plan"], b["title"], b["choice"], b["note"]); return {}
-    def finish(self, b): self.F.finish(b["plan"]); return {}
+    def answer(self, b):
+        if b["choice"] == "clear": self.F.set_answer(b["plan"], None, self.F.marks(b["plan"])["answered"]); return {}
+        self.F.answer(b["plan"], b["title"], b["choice"], b["note"])
+        return {}
+    def finish(self, b): self.F.finish(b["plan"], b.get("on", True) is True); return {}
     def answer_dropped(self, b): self.F.answer_dropped(b["plan"], b["index"], b["choice"]); return {}
 
     DO = {"save_draft": save_draft, "new_plan": new_plan, "add": add, "add_found": add_found, "notes": notes, "answer": answer, "finish": finish, "answer_dropped": answer_dropped}
+    LABELS = {"save_draft": "changes to {id}", "answer": "your answer on plan {plan}", "finish": "whether you are done with plan {plan}", "notes": "your notes",
+              "answer_dropped": "your answer on a dropped idea in plan {plan}", "new_plan": "the new plan", "add": "a failed attempt",
+              "add_found": "the failed attempts from your notes", "undo": "what you took back"}
+
+    # everything a person does in a card is noted with how it was before, so it can be taken back
+    def log(self): f = self.F.top / "from-cards.json"; return ff.load(f) if f.exists() else {}
+    def put_log(self, x):
+        with ff.only_one(self.F.top): ff.save(self.F.top / "from-cards.json", x)
+
+    def file(self, i): return next(f for k, f, w in self.F.drafts() if k == i and w.startswith("plan "))
+
+    def run(self, a):
+        """does one thing the person did, once, and remembers how it was before"""
+        do = a["do"]; uid = a["uid"]; done = self.log()
+        if do == "undo": return self.undo(a, done)
+        if do not in self.DO or not re.fullmatch(r"[0-9a-f]{12}", uid): raise Problem("the card asked for something unknown")
+        if uid in done: return {**done[uid], "before": True}
+        was = {}; F = self.F
+        if do == "save_draft": was = {"text": self.file(a["id"]).read_text(encoding="utf-8")}
+        if do in ("answer", "finish"): k = F.marks(a["plan"]); was = {"answer": F.read_map(F.plan(a["plan"]))["answer"], "answered": k["answered"], "finished": bool(k["finished"])}
+        if do == "answer_dropped": d = F.plan(a["plan"]); was = {"idea": F.read_dropped(d)[a["index"]], "text": (d / "dropped.md").read_text(encoding="utf-8")}
+        r = self.DO[do](self, a); now = {}
+        if do == "save_draft": r["seen"] = hashlib.sha256(self.file(a["id"]).read_bytes()).hexdigest()
+        if do == "answer": now = {"answer": F.read_map(F.plan(a["plan"]))["answer"]}
+        if do == "answer_dropped": now = {"idea": F.read_dropped(d)[a["index"]], "text": (d / "dropped.md").read_text(encoding="utf-8")}
+        if do in ("add", "add_found"): now = {i: hashlib.sha256(self.file(i).read_bytes()).hexdigest() for i in r["ids"]}
+        done[uid] = {**r, "do": do, "on": {k: a[k] for k in ("id", "plan", "index", "notes") if k in a}, "was": was, "now": now}
+        self.put_log(done); return r
+
+    def undo(self, a, done):
+        """takes back one or more things done in a card, newest first. A file changed since by anyone else is left as it is"""
+        back = 0
+        for u in a["of"]:
+            x = done.get(u)
+            if not x or "was" not in x: continue
+            do, on, was, now, F = x["do"], x["on"], x["was"], x["now"], self.F; since = Problem("it was changed again since, so it was left as it is")
+            if do == "save_draft":
+                f = self.file(on["id"])
+                with ff.only_one(F.top):
+                    if hashlib.sha256(f.read_bytes()).hexdigest() != x["seen"]: raise since
+                    ff.save(f, was["text"])
+            elif do == "answer":
+                if F.read_map(F.plan(on["plan"]))["answer"] != now["answer"]: raise since
+                F.set_answer(on["plan"], was["answer"], was["answered"])
+            elif do == "finish": F.finish(on["plan"], was["finished"])
+            elif do == "answer_dropped":
+                d = F.plan(on["plan"])
+                with ff.only_one(F.top):
+                    ideas = F.read_dropped(d)
+                    if ideas[on["index"]] != now["idea"]: raise since
+                    ideas[on["index"]] = was["idea"]; ff.save(d / "dropped.json", {"ideas": ideas})
+                    new = now["text"][len(was["text"].rstrip("\n")):]; t = (d / "dropped.md").read_text(encoding="utf-8")
+                    if new.strip(): ff.save(d / "dropped.md", t.replace(new, "\n", 1))
+            elif do in ("add", "add_found"):        # set aside, never deleted
+                fs = [self.file(i) for i in now]
+                with ff.only_one(F.top):
+                    if any(hashlib.sha256(f.read_bytes()).hexdigest() != h for f, h in zip(fs, now.values())): raise since
+                    for f in fs: q = f.parent.parent / "taken-back"; q.mkdir(exist_ok=True); os.replace(f, q / f.name)
+                    if do == "add_found": g = F.top / "notes" / f"{on['notes']}.found.json"; ff.save(g, {**ff.load(g), "added": []})
+            else: raise Problem("a new plan keeps its number, so it stays" if do == "new_plan" else "this cannot be taken back")
+            del done[u]; self.put_log(done); back += 1
+        return {"back": back}
 
 
     # a page: what it holds, and what comes back from it
@@ -201,7 +266,7 @@ class Cards:
         """only what this view needs: a page may leave this computer, so it never holds the rest of the folder"""
         s = self.state(); v, _, a = start.partition("/")
         n = int(a) if v in ("plan", "dropped") else s["drafts"][a]["plan"] if v == "draft" else None
-        s["plans"] = [p if p["n"] == n else {"n": p["n"], "question": p["question"], "brief": True, "done": False, "map": {"routes": [], "next": None, "answer": None}, "dropped": []}
+        s["plans"] = [p if p["n"] == n else {"n": p["n"], "question": p["question"], "brief": True, "done": False, "finished": False, "map": {"routes": [], "next": None, "answer": None}, "dropped": []}
                       for p in s["plans"] if p["n"] == n or v in ("add", "notes", "changed")]
         s["drafts"] = {i: d for i, d in s["drafts"].items() if (n is not None and d["plan"] == n) or i == a or (v == "changed" and d["deposit"] and d["deposit"]["changed"])}
         s["found"] = {i: f for i, f in s["found"].items() if i == a}; s["unreadable"] = s["unreadable"] if v == "plan" else []
@@ -216,26 +281,23 @@ class Cards:
         if f"{h:08x}" != m[2]: raise Problem("the message was changed on the way, so nothing was saved. Copy it exactly, or ask the person to copy it again.")
         b = json.loads(m[1])
         if b.get("project") != self.F.project()["project"]: raise Problem("this message is from a card of another project; nothing was saved")
-        log = self.F.top / "from-cards.json"; done = ff.load(log) if log.exists() else {}; made, out = {}, []
+        made, out = {}, []
         for a in b["actions"]:
-            what = {"save_draft": f"changes to {a.get('id')}", "answer": f"your answer on plan {a.get('plan')}", "finish": f"that you are done with plan {a.get('plan')}", "answer_dropped": f"your answer on a dropped idea in plan {a.get('plan')}",
-                    "new_plan": "the new plan", "add": "a failed attempt", "add_found": "the failed attempts from your notes"}.get(a.get("do"))
-            if not what: out.append("Not saved: something this version does not know"); continue
-            if a["uid"] in done: made["new-" + a["uid"]] = done[a["uid"]].get("plan"); out.append(f"Saved before: {what}"); continue
+            if a.get("do") not in self.LABELS: out.append("Not saved: something this version does not know"); continue
+            what = self.LABELS[a["do"]].format(**{"id": a.get("id"), "plan": a.get("plan")})
             try:
-                a = dict(a)
+                a = dict(a); done = self.log()
                 if str(a.get("plan", "")).startswith("new-"):
                     if made.get(a["plan"]) is None: raise Problem("its new plan was not made")
                     a["plan"] = made[a["plan"]]
                 if a["do"] == "save_draft":
-                    for u in a.get("before", []): a["seen"] = done.get(u, {}).get("seen", a["seen"])
-                r = self.DO[a["do"]](self, a)
-                if a["do"] == "save_draft": r["seen"] = next(hashlib.sha256(f.read_bytes()).hexdigest() for i, f, _ in self.F.drafts() if i == a["id"])
-                done[a["uid"]] = r; made["new-" + a["uid"]] = r.get("plan")
-                with ff.only_one(self.F.top): ff.save(log, done)
-                out.append(f"Saved: {what}" + (f", plan {r['plan']:03d}" if r.get("plan") else "") + (f", as {', '.join(r['ids'])}" if r.get("ids") else ""))
+                    for u in reversed(a.get("before", [])):
+                        if u in done: a["seen"] = done[u]["seen"]; break
+                r = self.run(a); made["new-" + a["uid"]] = r.get("plan")
+                if a["do"] == "undo": out.append("Taken back" if r["back"] else "Nothing to take back: it was never saved"); continue
+                out.append(("Saved before: " if r.get("before") else "Saved: ") + what + (f", plan {r['plan']:03d}" if r.get("plan") else "") + (f", as {', '.join(r['ids'])}" if r.get("ids") else ""))
             except Problem as x: out.append(f"Not saved: {what}: {x}")
-            except (KeyError, TypeError, ValueError, AttributeError, OSError) as x: out.append(f"Not saved: {what}: {type(x).__name__}: {x}")
+            except (KeyError, TypeError, ValueError, AttributeError, OSError, StopIteration, IndexError) as x: out.append(f"Not saved: {what}: {type(x).__name__}: {x}")
         return out
 
     def words(self, start):
@@ -332,11 +394,10 @@ def serve(root, start):
             if self.headers.get("Origin") != f"http://127.0.0.1:{port}" or self.headers.get("Content-Type") != "application/json" \
                     or not size.isdigit() or int(size) > 10_000_000: return self.answer(403, "Refused")
             try:
-                b = json.loads(self.rfile.read(int(size))); f = Cards.DO.get(b["do"])
-                if not f: raise Problem("the card asked for something unknown")
-                self.answer(200, json.dumps(f(cards, b)), "application/json")
+                b = json.loads(self.rfile.read(int(size))); r = cards.run(b)
+                self.answer(200, json.dumps({k: r[k] for k in ("plan", "ids", "notes", "back") if k in r}), "application/json")
             except Problem as x: self.answer(400, f"Not saved: {x}")
-            except (OSError, ValueError, KeyError, TypeError, AttributeError) as x: self.answer(400, f"Not saved: {type(x).__name__}: {x}")
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration, IndexError) as x: self.answer(400, f"Not saved: {type(x).__name__}: {x}")
 
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler); port = srv.server_address[1]
 
