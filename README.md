@@ -88,8 +88,14 @@ Claude Code does not update plugins like this one by itself unless you tell it t
 
 ### Claude Code on the web
 
-Add DeepFind in Claude's connectors, with the address `https://deepfind.com/mcp`, and start a new session. That is all: a
-connector does not need its host allowed in the environment's network settings. Without the connector, you would have to add
+The `/plugin` commands above are for your own computer. On the web, add DeepFind to your Claude account instead:
+
+1. **The plugin.** In Claude, open Customize, Plugins, Add, Add marketplace, enter `webspider999/deepfind-plugin`, and add DeepFind.
+2. **The connector.** In Customize, Connectors, add `https://deepfind.com/mcp`. A connector does not need its host allowed in the
+   environment's network settings.
+3. Start a new session.
+
+Without the connector, you would have to add
 `deepfind.com` to the environment's allowed domains. The cards open there as private pages.
 
 ## Licence
