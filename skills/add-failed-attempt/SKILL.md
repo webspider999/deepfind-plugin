@@ -8,15 +8,16 @@ description: Use when the person wants to add a failed attempt that did not come
 The person knows of a failure this project should learn from. Put it in the folder of the plan it bears on. Nothing is sent
 to DeepFind.
 
-**On the person's own computer, open the card instead of asking here:** `deepfind_cards.py add`, as the check-deepfind-first
-skill says. It asks everything below, makes the new plan if they want one, and writes the attempt. If they give notes there,
-they come to you: `answers` shows where the notes are. Read them, write `{"found": [...]}` to a JSON file, one entry for each
+**Offer the card first:** `deepfind_cards.py add`, live or as a page, as the check-deepfind-first skill says. Ask here instead if
+they would rather answer in words. It asks everything below, makes the new plan if they want one, and writes the attempt. If they give notes in
+the live card, they come to you: `answers` shows where the notes are. From a page they give notes in the chat: put them in a
+file, word for word, and run the folder script's `keep-notes <file>`, which prints the notes ID. Read them, write `{"found": [...]}` to a JSON file, one entry for each
 failed attempt of their own or their team's, with `name`, `claim`, `tested_on`, `method`, `outcome`, `field`, `year`,
 `failure_type`, `counts_against_claim`, `failure_layer`, `transferability` and `performed_by`, each empty when the notes do
 not say; give it to the folder script's `found <notes ID> <file>`, then open `deepfind_cards.py notes <notes ID>` for them
 to check. When they are done, update the plan's map.
 
-Where cards do not open, ask here. Start with two questions, each with choices to pick from (use `AskUserQuestion` where you have it):
+To ask here, start with two questions, each with choices to pick from (use `AskUserQuestion` where you have it):
 
 1. **Which plan is this for?** Offer the plans the script's `list` shows, by number and question, and "a new plan". (The
    check-deepfind-first skill says where the script is.) **If they pick a new plan, make it before anything else:** ask what

@@ -63,6 +63,7 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
 | `set-map <plan number> <file.json>` | Puts the plan's map and next experiment in its folder; see "The next experiment". |
 | `drop <plan number> <file.json>` | Logs an idea a DeepFind record rules out; see step 7. |
 | `answers` | What the person answered in a card, and notes they gave you. Run it when they say "go on". |
+| `keep-notes <file>` | Keeps notes the person gave you in the chat, and prints their notes ID. |
 | `list` | Every plan, and every failed attempt with its ID, its file, and whether it is on DeepFind. |
 | `new-plan "<question>" <short-slug>` | Makes the next plan's folder. Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
 | `new-draft <plan number> <short-slug>` | Gives a new failed attempt its ID and its file's path. |
@@ -199,16 +200,30 @@ date and that it was their decision.
 A route they reopen is open in this plan only; the record that closed it stays as it is. When they change a draft's answer,
 move its route to match. Only the plan's number and folder name stay as they are.
 
-**Show it as a card.** On the person's own computer, open the plan with this folder's `scripts/deepfind_cards.py`, run in the
-background with Python 3: `plan <number>` (the map, the next experiment, the plan's failed attempts), `draft <draft ID>`,
-`dropped <plan number>`, `add`, `notes <notes ID>` or `changed`. It opens in their browser, from their own files, and sends
-nothing anywhere. Give them the link it prints. What they press there is kept in the folder, not told to you: tell them to say
-"go on" when they are done, then run `answers`. "Run it" is their go-ahead for that proposal alone. In a cloud session the
-script says it cannot open: show the same things in the chat instead, in plain words.
+**Show it as a card.** There is a way for every place they may be reading. Each one uses this folder's
+`scripts/deepfind_cards.py`, run with Python 3, and one of these views: `plan <number>` (the map, the next experiment, the plan's failed attempts), `draft <draft ID>`,
+`dropped <plan number>`, `add`, `notes <notes ID>` or `changed`.
+
+- **On their own computer: the live card.** Run the view alone, in the background. It opens in their browser, from their own
+  files, and sends nothing anywhere. Give them the link it prints. What they press is kept in the folder, not told to you: tell
+  them to say "go on" when they are done, then run `answers`.
+- **In a cloud session, or when they are on another device than this computer: a page.** Add `--page <file.html>`, in a
+  temporary folder. The first time in a session, tell them what it holds (that view of their plan, unpublished work included)
+  and that publishing puts it on their Claude account at a link only they can open unless they share it; publish once they say
+  yes. Publish the file exactly as the script wrote it, as a private artifact; never read it in, retype it or shorten it. If you
+  cannot publish, send them the file, or tell them where it is. The page cannot write to the folder: they press "Copy for my AI"
+  and paste the message here. Save the whole message to a file, character for character, and run `deepfind_cards.py apply
+  <file>`. It says what was saved and what was not: tell them both, then run `answers`. Never write or change such a message
+  yourself. After you change the plan, make the page again and publish it to the same link.
+- **In words.** When they ask for it, use a screen reader or a terminal, or do not want a page, add `--text` and show all of
+  what it prints, in its order. They can answer in the chat, and you make the change. This always works, so never leave someone
+  with only a link that does not open.
+
+If they say which way they prefer, keep to it. "Run it" is their go-ahead for that proposal alone, whichever way they say it.
 
 **When they ask to see a failed attempt of theirs,** by its draft ID, its plan or in their own words, find it with the
 script's `list`, open its file and show all of it in plain words, one part at a time, with its draft ID, its plan and whether
-it is on DeepFind. Open its card where cards open. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
+it is on DeepFind. Offer its card. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
 
 **When they ask to submit failed attempts,** one, several or every one in the plan, show which are not on DeepFind yet (the
 script's `list`), and for each whether they have checked its four judgement calls: whether it counts against the claim, the

@@ -5,6 +5,7 @@
     deepfind_folder.py new-draft <plan number> <short-slug>   prints the file path for a new failed attempt
     deepfind_folder.py set-map <plan number> <file.json>      put the plan's map and next experiment in its folder
     deepfind_folder.py drop <plan number> <file.json>         log an idea that a DeepFind record rules out
+    deepfind_folder.py keep-notes <file>                      keep notes the person gave in the chat; prints their notes ID
     deepfind_folder.py found <notes ID> <file.json>           the failed attempts found in notes the person gave
     deepfind_folder.py answers                                what the person answered or gave you in the cards
     deepfind_folder.py list                                   every plan and failed attempt this project can use
@@ -447,7 +448,7 @@ def main(argv):
         k = argv.index("--root"); root = argv[k + 1]; argv = argv[:k] + argv[k + 2:]
     if not argv: raise Problem(__doc__)
     F = Folder(find_root(root)); cmd, a = argv[0], argv[1:]
-    want = {"new-plan": 2, "new-draft": 2, "set-map": 2, "drop": 2, "found": 2, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
+    want = {"new-plan": 2, "new-draft": 2, "set-map": 2, "drop": 2, "found": 2, "keep-notes": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
     if cmd not in want or len(a) != want[cmd]: raise Problem(__doc__)
     if cmd == "new-plan": print(F.new_plan(*a))
     elif cmd == "new-draft":
@@ -457,6 +458,7 @@ def main(argv):
         if not a[0].isdigit(): raise Problem("give the plan's number")
         print((F.set_map if cmd == "set-map" else F.drop)(int(a[0]), a[1]))
     elif cmd == "found": F.found(*a); print("Ready for the person to check.")
+    elif cmd == "keep-notes": print(F.give_notes(Path(a[0]).read_text(encoding="utf-8")))
     elif cmd == "answers": print("\n".join(F.answers()) or "Nothing from the person yet.")
     elif cmd == "list":
         p = F.project(); print(f"{p['name']} ({p['project']})")

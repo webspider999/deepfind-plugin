@@ -56,6 +56,38 @@ def test_ticks_do_not_make_a_submitted_attempt_look_changed(F):
     C.save_draft({"id": i, "seen": v["seen"], "values": v["values"], "ticks": {"failure_type": True}}); v = C.state()["drafts"][i]; assert v["ticks"] == {"failure_type": True} and not v["deposit"]["changed"]
     C.save_draft({"id": i, "seen": v["seen"], "values": {**v["values"], "method": "other"}, "ticks": {}}); assert C.state()["drafts"][i]["deposit"]["fields"] == ["method"]
 
-def test_no_card_opens_in_the_cloud(F, monkeypatch):
+def test_no_live_card_opens_in_the_cloud(F, monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     with pytest.raises(ff.Problem, match="runs in the cloud"): dc.main(["plan", "1", "--root", str(F.top.parent), "--no-open"])
+
+def message(F, *actions, project=None):
+    t = json.dumps({"project": project or F.project()["project"], "actions": actions}); h = 0x811C9DC5
+    for c in t.encode(): h = (h ^ c) * 0x01000193 & 0xFFFFFFFF
+    return f"Save this.\n\nDEEPFIND-CARD {t} #{h:08x}\n"
+
+def test_a_page_holds_only_what_it_shows(F, tmp_path, monkeypatch):
+    """a page can leave this computer, so another plan's unpublished work must not be in it"""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true"); F.new_plan("A secret second question?", "s"); o = tmp_path / "c.html"; R = ["--root", str(F.top.parent)]
+    i, f = F.new_draft(2, "a"); f.write_text(json.dumps({**template(), "id": i})); assert dc.main(["plan", "1", "--page", str(o), *R]) == 0
+    h = o.read_text(); assert "Q?" in h and "secret second" not in h and i not in h and "{{" not in h and not re.search(r"""(src|href)=["']?https?:|@import|fetch\(['"]https?:""", h)
+    assert dc.main(["draft", i, "--page", str(o), *R]) == 0 and i in o.read_text() and "Q?" not in o.read_text()
+    with pytest.raises(ff.Problem, match="outside"): dc.main(["plan", "1", "--page", str(F.top / "c.html"), *R])
+
+def test_a_pages_message_is_saved_once_and_only_as_written(F, tmp_path):
+    C = dc.Cards(F.top.parent); m = message(F, {"do": "new_plan", "question": "New?", "uid": "a1"}, {"do": "answer", "plan": 1, "choice": "run", "note": "", "uid": "a2"})
+    with pytest.raises(ff.Problem, match="changed on the way"): C.apply(m.replace("New?", "Old?"))
+    with pytest.raises(ff.Problem, match="another project"): C.apply(message(F, project="other"))
+    with pytest.raises(ff.Problem, match="no card message"): C.apply("hello")
+    said = C.apply(m); assert said[0] == "Saved: the new plan, plan 002" and said[1].startswith("Not saved: your answer on plan 1") and len(F.plans()) == 2
+    assert C.apply(m)[0].startswith("Saved before") and len(F.plans()) == 2 and F.check() == []
+
+def test_a_draft_changed_since_the_page_was_made_is_not_overwritten(F):
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); v = C.state()["drafts"][i]
+    b = {"do": "save_draft", "id": i, "seen": v["seen"], "values": {**v["values"], "method": "from the page"}, "ticks": {}, "uid": "b1", "before": []}
+    f.write_text(json.dumps({**json.loads(f.read_text()), "outcome": "changed by the agent"})); assert C.apply(message(F, b))[0].startswith("Not saved") and "changed by the agent" in f.read_text()
+
+def test_every_view_has_words(F, tmp_path):
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None})
+    assert "tried, not settled" in C.words("plan/1"); w = C.words("draft/" + i); assert "Not a DeepFind record" in w and "0 of 4 checked" in w and "None" not in w
+    assert "None" in C.words("dropped/1") and "has changed here" in C.words("changed")
+    for k, v in dc.CALL_WORDS.items(): assert set(v[1]) == set(ff.CALLS[k])

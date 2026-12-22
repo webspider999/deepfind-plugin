@@ -121,7 +121,7 @@ Write one JSON object in DeepFind's format 0.1
 
 ## Show the draft to the person
 
-Open it as a card where cards open: `deepfind_cards.py draft <draft ID>`, as the check-deepfind-first skill says. In the chat,
+Show it as a card: `deepfind_cards.py draft <draft ID>`, live or as a page, as the check-deepfind-first skill says. In the chat,
 show it in plain words, never as code unless they ask.
 
 Put this above the draft, with the curator's model named as it names itself:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Opens a project's deepfind/ folder as DeepFind's cards, in the browser of this computer only.
+"""Opens a project's deepfind/ folder as DeepFind's cards: in the browser of this computer, as a page, or as text.
 
     deepfind_cards.py plan <number>        the plan's map, the next experiment, its failed attempts
     deepfind_cards.py draft <draft ID>     one failed attempt, to read, correct and check
@@ -8,7 +8,15 @@
     deepfind_cards.py notes <notes ID>     the failed attempts your AI found in notes, to check
     deepfind_cards.py changed              submitted attempts that changed here since
 
-Add --root <folder> to say where the project is, and --no-open to print the link only. It listens on 127.0.0.1 at a random
+Three ways to show each of these:
+    (nothing)              the live card, in this computer's browser; it saves by itself
+    --page <file.html>     one page with everything in it, for a private link or a file; the person's answers come back as a
+                           message they paste in the chat
+    --text                 plain words, for the chat, a terminal or a screen reader
+
+    deepfind_cards.py apply <file>         save the message a person pasted from a page (the whole message, unchanged)
+
+Add --root <folder> to say where the project is, and --no-open to print the link only. The live card listens on 127.0.0.1 at a random
 port and a secret address, reads and writes the deepfind/ folder, and makes no outside request. It closes after 30 minutes
 without use. Standard library only."""
 import base64
@@ -179,10 +187,101 @@ class Cards:
     DO = {"save_draft": save_draft, "new_plan": new_plan, "add": add, "add_found": add_found, "notes": notes, "answer": answer, "answer_dropped": answer_dropped}
 
 
-def page(start, nonce):
+    # a page: what it holds, and what comes back from it
+    def for_page(self, start):
+        """only what this view needs: a page may leave this computer, so it never holds the rest of the folder"""
+        s = self.state(); v, _, a = start.partition("/")
+        n = int(a) if v in ("plan", "dropped") else s["drafts"][a]["plan"] if v == "draft" else None
+        s["plans"] = [p if p["n"] == n else {"n": p["n"], "question": p["question"], "brief": True, "map": {"routes": [], "next": None, "answer": None}, "dropped": []}
+                      for p in s["plans"] if p["n"] == n or v in ("add", "notes", "changed")]
+        s["drafts"] = {i: d for i, d in s["drafts"].items() if (n is not None and d["plan"] == n) or i == a or (v == "changed" and d["deposit"] and d["deposit"]["changed"])}
+        s["found"] = {i: f for i, f in s["found"].items() if i == a}; s["unreadable"] = s["unreadable"] if v == "plan" else []
+        return {"project": self.F.project()["project"], "state": s}
+
+    def apply(self, message):
+        """what the person did in a page. Checked against its own checksum, so nothing is changed on the way; each answer is saved once"""
+        m = re.search(r"DEEPFIND-CARD (\{.*\}) #([0-9a-f]{8})", message)
+        if not m: raise Problem("there is no card message in this file. Ask the person to copy it again, whole.")
+        h = 0x811C9DC5
+        for c in m[1].encode("ascii", "replace"): h = (h ^ c) * 0x01000193 & 0xFFFFFFFF
+        if f"{h:08x}" != m[2]: raise Problem("the message was changed on the way, so nothing was saved. Copy it exactly, or ask the person to copy it again.")
+        b = json.loads(m[1])
+        if b.get("project") != self.F.project()["project"]: raise Problem("this message is from a card of another project; nothing was saved")
+        log = self.F.top / "from-cards.json"; done = ff.load(log) if log.exists() else {}; made, out = {}, []
+        for a in b["actions"]:
+            what = {"save_draft": f"changes to {a.get('id')}", "answer": f"your answer on plan {a.get('plan')}", "answer_dropped": f"your answer on a dropped idea in plan {a.get('plan')}",
+                    "new_plan": "the new plan", "add": "a failed attempt", "add_found": "the failed attempts from your notes"}.get(a.get("do"))
+            if not what: out.append("Not saved: something this version does not know"); continue
+            if a["uid"] in done: made["new-" + a["uid"]] = done[a["uid"]].get("plan"); out.append(f"Saved before: {what}"); continue
+            try:
+                a = dict(a)
+                if str(a.get("plan", "")).startswith("new-"):
+                    if made.get(a["plan"]) is None: raise Problem("its new plan was not made")
+                    a["plan"] = made[a["plan"]]
+                if a["do"] == "save_draft":
+                    for u in a.get("before", []): a["seen"] = done.get(u, {}).get("seen", a["seen"])
+                r = self.DO[a["do"]](self, a)
+                if a["do"] == "save_draft": r["seen"] = next(hashlib.sha256(f.read_bytes()).hexdigest() for i, f, _ in self.F.drafts() if i == a["id"])
+                done[a["uid"]] = r; made["new-" + a["uid"]] = r.get("plan")
+                with ff.only_one(self.F.top): ff.save(log, done)
+                out.append(f"Saved: {what}" + (f", plan {r['plan']:03d}" if r.get("plan") else "") + (f", as {', '.join(r['ids'])}" if r.get("ids") else ""))
+            except Problem as x: out.append(f"Not saved: {what}: {x}")
+            except (KeyError, TypeError, ValueError, AttributeError, OSError) as x: out.append(f"Not saved: {what}: {type(x).__name__}: {x}")
+        return out
+
+    def words(self, start):
+        """a card in plain words. The order is the card's own; nothing is left out that the card shows"""
+        s = self.for_page(start)["state"]; v, _, a = start.partition("/"); o = []; C = CALL_WORDS; name = lambda k, x: C[k][1].get(x, x or "not filled in")
+        plan = lambda n: next(p for p in s["plans"] if p["n"] == n)
+        where = lambda d: "only here, not on DeepFind" if not d["deposit"] else f"on DeepFind as {d['deposit']['id']}, version {d['deposit']['version']}" + (", changed here since" if d["deposit"]["changed"] else "")
+        if v == "plan":
+            p = plan(int(a)); R = p["map"]["routes"]; x = p["map"]["next"]; o += [f"# Plan {p['n']:03d}: {p['question']}", ""]; met = [r for r in R if r["state"] == "met"]
+            if met: o += [f"Congrats! {len(met)} of {len(R)} routes met the bar set before the run.", ""]
+            for g in dict.fromkeys(r["group"] for r in R):
+                o += [f"## {g}", ""] + [f"- {r['name']}: {STATE_WORDS[r['state']]}{' (next)' if r['next'] else ''}. {r['why']}" + (f" [{', '.join(r['ids'])}]" if r["ids"] else "") for r in R if r["group"] == g] + [""]
+            if not R: o += ["Your AI has not drawn this plan's map yet.", ""]
+            if x:
+                o += [f"## Next experiment, proposed by your AI, not from DeepFind: {x['title']}", "", f"- What it does: {x['what']}"] + [f"- Record used: {z['id']}: {z['why']}" for z in x["used"]] + [f"- Rejected: {z['id']}: {z['why']}" for z in x["rejected"]] + [f"- Fails if: {x['fails_if']}"]
+                w = p["map"]["answer"]; o += [f"- Your answer: {ff.ANSWERS[w['choice']]}{': ' + w['note'] if w['note'] else ''}" if w else "- To answer, say: run it, change it (and how), or not this one", ""]
+            D = s["drafts"]
+            if D: o += ["## Failed attempts in this plan", ""] + [f"- {i}: {d['values']['summary']} ({len(d['ticks'])} of 4 judgement calls checked; {where(d)})" for i, d in D.items()] + [""]
+            if p["dropped"]: o += [f"Ideas dropped or waiting: {len(p['dropped'])}. Ask to see them.", ""]
+        elif v == "draft":
+            d = s["drafts"][a]; V = d["values"]; o += [f"# Failed attempt draft {a}", "", "Not a DeepFind record. " + ("Added by you." if d["by"] == "you" else f"Written by {d['by']}, your own AI agent.") + " DeepFind has not seen or checked it.", "",
+                f"{d['where'].capitalize()}, {where(d)}.", "", f"In one line: {V['summary']}", "", f"## Four judgement calls to check ({len(d['ticks'])} of 4 checked)", ""]
+            for k in CALLS: o += [f"- {C[k][0]} {name(k, V[k])}. {'Reason: ' + d['why'][k] if d['why'][k] else 'No reason was given.'} {'You checked this.' if k in d['ticks'] else 'Not checked yet.'}"]
+            o += [""] + [f"{t}: {V[k] or 'not filled in'}" for k, t in (("claim", "Claim it tested"), ("tested_on", "Tested on"), ("method", "What was done"), ("outcome", "What happened"), ("reproducibility", "How often it was seen"))]
+            o += ["", "Files it was written from: " + (", ".join(d["files_read"]) or "not listed"), "", "To change or check any of it, say which and how."]
+        elif v == "dropped":
+            o += [f"# Ideas dropped in plan {int(a):03d}", ""]
+            for y in plan(int(a))["dropped"]:
+                o += [f"## {y['idea']}", "", {"waiting": "Waiting for your answer: drop it, or run it anyway?", "dropped": "Not run.", "run_anyway": "To be run anyway, as you said."}[y["state"]], "", f"- On: {y['on']}", f"- It matches {y['id']} ({y['link']})", f"- From DeepFind, what was done: {y['their_method']}", f"- From DeepFind, on: {y['their_on']}", f"- From DeepFind, what happened: {y['found']}"] + ([f"- The source's advice: {y['advice']}"] if y["advice"] else []) + [f"- Your AI's reading, may be wrong: {y['reading']}", ""]
+            if not plan(int(a))["dropped"]: o += ["None."]
+        elif v == "changed":
+            o += ["# Submitted attempts that changed here since", ""] + [f"- {i}: {d['values']['summary']} ({where(d)}). Changed: {', '.join(FIELD_WORDS[k] for k in d['deposit']['fields']) or 'something not shown on the card'}" for i, d in s["drafts"].items()] + ["", "Submitting updates is not open yet."]
+            if not s["drafts"]: o = ["None of your submitted failed attempts has changed here."]
+        elif v == "notes":
+            f = s["found"][a]; o += [f"# {len(f['items'])} failed attempts found in {a}", "", "Your AI filled these in. Check each one. Empty means your notes do not say.", ""]
+            for x in f["items"]: o += [f"## {x['name']}", ""] + [f"- {t}: {x[k] or 'EMPTY'}" for k, t in (("claim", "What you expected"), ("tested_on", "Tested on"), ("method", "How"), ("outcome", "What happened"), ("field", "Field"), ("year", "Year"))] + [f"- {C[k][0]} {name(k, x[k]) if x[k] else 'EMPTY'}" for k in CALLS] + [f"- Who did the work: {dict(humans='people', ai_agent='an AI', mixed='both').get(x['performed_by'], 'EMPTY')}", ""]
+            if f["added"]: o += [f"Added as {', '.join(f['added'])}."]
+        else: raise Problem("adding a failed attempt in words is a conversation: ask the add-failed-attempt skill's questions in the chat")
+        return "\n".join(o).rstrip() + "\n"
+
+
+STATE_WORDS = {"met": "met its bar", "open": "open", "unexplored": "unexplored", "tried": "tried, not settled", "ruled_out": "ruled out, as tested"}
+CALL_WORDS = {"counts_against_claim": ("Does it count against the claim?", {"yes": "Yes", "unclear": "Unclear", "no": "No"}),
+              "failure_type": ("What kind of failure?", {"null_result": "No effect found", "opposite_result": "The opposite effect", "failed_replication": "Did not replicate", "failed_reproduction": "Did not reproduce", "stopped_early": "Stopped early", "method_dead_end": "Method dead end", "abandoned": "Dropped before a real test"}),
+              "failure_layer": ("Where did it fail?", {"implementation": "The code broke down", "communication": "The task was misread", "method": "The method did not work", "hypothesis": "The idea is contradicted", "measurement": "The measure could not tell"}),
+              "transferability": ("Would it fail elsewhere too?", {"broad": "Expected to", "setup_bound": "Not necessarily, tied to this setup", "sample_bound": "Not necessarily, tied to this sample", "unknown": "Cannot say"})}
+FIELD_WORDS = {"summary": "the one-line summary", "claim": "the claim", "tested_on": "what it was tested on", "method": "what was done", "outcome": "what happened", "reproducibility": "how often it was seen",
+               **{k: v[0].rstrip("?").lower() for k, v in CALL_WORDS.items()}}
+
+
+def page(start, nonce, data=None):
     t = (HERE / "cards" / "cards.html").read_text(encoding="utf-8"); font = base64.b64encode((HERE / "cards" / "DeepFindSans.woff2").read_bytes()).decode()
-    parts = {"NONCE": nonce, "FONT": font, "START": json.dumps(start).replace("<", "\\u003c")}
-    return re.sub(r"\{\{(NONCE|FONT|START)\}\}", lambda m: parts[m[1]], t).encode()
+    parts = {"NONCE": nonce, "FONT": font, "START": json.dumps(start).replace("<", "\\u003c"),
+             "PAGE": json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")}
+    return re.sub(r"\{\{(NONCE|FONT|START|PAGE)\}\}", lambda m: parts[m[1]], t).encode()
 
 
 def serve(root, start):
@@ -238,6 +337,10 @@ def main(argv):
     root = None; quiet = "--no-open" in argv; argv = [a for a in argv if a != "--no-open"]
     if "--root" in argv:
         k = argv.index("--root"); root = argv[k + 1]; argv = argv[:k] + argv[k + 2:]
+    out = None; words = "--text" in argv; argv = [a for a in argv if a != "--text"]
+    if "--page" in argv: k = argv.index("--page"); out = Path(argv[k + 1]).resolve(); argv = argv[:k] + argv[k + 2:]
+    if argv[:1] == ["apply"] and len(argv) == 2:
+        said = Cards(ff.find_root(root)).apply(Path(argv[1]).read_text(encoding="utf-8")); print("\n".join(said)); return 1 if any(x.startswith("Not saved") for x in said) else 0
     if not argv or (argv[0], len(argv)) not in {("plan", 2), ("draft", 2), ("dropped", 2), ("add", 1), ("notes", 2), ("changed", 1)}: raise Problem(__doc__)
     if argv[0] in ("plan", "dropped") and not argv[1].isdigit(): raise Problem("give the plan's number")
     F = ff.Folder(ff.find_root(root))
@@ -245,8 +348,14 @@ def main(argv):
     if argv[0] in ("plan", "dropped"): F.plan(int(argv[1])); argv[1] = str(int(argv[1]))
     if argv[0] == "draft" and argv[1] not in {i for i, *_ in F.drafts()}: raise Problem(f"there is no failed attempt {argv[1]} in this project")
     if argv[0] == "notes" and argv[1] not in {i for i, _, g in F.notes() if g}: raise Problem(f"nothing has been found in {argv[1]} yet; run the folder script's found first")
-    if os.environ.get("CLAUDE_CODE_REMOTE") == "true": raise Problem("This session runs in the cloud, so the person's browser cannot open the card. Show it in the chat, in plain words.")
-    srv, url = serve(F.top.parent, "/".join(argv))
+    start = "/".join(argv)
+    if words: print(Cards(F.top.parent).words(start), end=""); return 0
+    if out:
+        if F.top in out.parents: raise Problem("write the page outside the deepfind/ folder")
+        out.write_bytes(page(start, "page", Cards(F.top.parent).for_page(start)))
+        print(f"{out}\nIt holds only this view, unpublished work included: keep its link private. Publish or send the file as it is; do not read it in or rewrite it."); return 0
+    if os.environ.get("CLAUDE_CODE_REMOTE") == "true": raise Problem("This session runs in the cloud, so the person's browser cannot open the live card. Use --page and give them a private link, or --text.")
+    srv, url = serve(F.top.parent, start)
     print(f"The card is open in the browser of this computer:\n{url}\nOnly this computer can open that link. Nothing is uploaded. It closes after 30 minutes without use.", flush=True)
     if not quiet: webbrowser.open(url)
     try: srv.serve_forever()

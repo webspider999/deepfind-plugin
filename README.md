@@ -42,10 +42,20 @@ judge.
 
 ## Cards
 
-On your own computer your agent can open a plan or a failed attempt as a card in your browser: the plan's map, the next
+Your agent can show a plan or a failed attempt as a card: the plan's map, the next
 experiment with Run it, Change it and Not this one, each failed attempt to read and correct, and a form to add one from
-elsewhere. The cards are drawn by a small program in the plugin from the files in your `deepfind/` folder. Only your computer
-can open them, and they send nothing anywhere. They need Python 3.
+elsewhere. A small program in the plugin draws them from the files in your `deepfind/` folder. It needs Python 3.
+
+| Where you use Claude Code | What you get |
+|---|---|
+| Terminal, desktop app or VS Code, on your computer | The live card, in your browser. It saves by itself. Only your computer can open it, and it sends nothing anywhere. |
+| On the web, or from your phone | The same card as a private page on your Claude account. You press "Copy for my AI" and paste the message in the chat, and your agent saves your answers. |
+| Anywhere, or with a screen reader | The same thing in plain words, in the chat. Ask for it in words. |
+
+A private page holds the plan or attempt it shows, unpublished work included, and is kept by Claude, not DeepFind. Your agent
+asks before the first one. Only you can open it unless you share it.
+
+The cards are built to WCAG 2.2 AA: they work with a keyboard alone, at 400% zoom, in light and dark.
 
 ## What DeepFind holds
 
@@ -80,8 +90,7 @@ Claude Code does not update plugins like this one by itself unless you tell it t
 
 Add DeepFind in Claude's connectors, with the address `https://deepfind.com/mcp`, and start a new session. That is all: a
 connector does not need its host allowed in the environment's network settings. Without the connector, you would have to add
-`deepfind.com` to the environment's allowed domains. The cards below do not open there; your agent shows the same things in
-the chat.
+`deepfind.com` to the environment's allowed domains. The cards open there as private pages.
 
 ## Licence
 
