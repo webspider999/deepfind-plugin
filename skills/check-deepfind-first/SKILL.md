@@ -171,9 +171,13 @@ themselves or someone they care for, propose nothing.
 It goes on the plan's card, which marks it as proposed by their AI and not from DeepFind, never into the report. In words, head it
 "Next experiment, proposed by your AI (not from DeepFind):".
 
-1. **Draw the map** for this plan, each route in one of five states:
+1. **Draw the map** for this plan, each route in one of these states:
    - **Met its bar**: it was run and reached the bar set before the run. Give the numbers. It holds for what was tested; it is
-     the person's own finding, kept in the plan and never sent to DeepFind.
+     the person's own finding, kept in the plan and never sent to DeepFind. Only a run that tried a way of reaching the
+     plan's goal, against the goal's own bar, can be this: the card congratulates the person on it.
+   - **Check done** (`check_done`): a run that only looks, and tries no way of reaching the goal: which samples are missed, how
+     noisy the score is, whether the data can show the target. Give what it found, in numbers, whichever way it came out. It is
+     never "met", it is no failed attempt and gets no draft, and nobody is congratulated on it.
    - **Ruled out, as tested**: by a DeepFind record that counts against its claim, or by this project's own failed attempt
      marked `yes`. Name the ID. It closes what was tested, as tested, nothing wider.
    - **Tried, not settled**: name the ID and what would settle it.
@@ -192,12 +196,12 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    it to the script's `set-map`, which checks it and writes both `map.json` and the map part of `plan.md`. Never edit that
    part by hand. Give the whole map each time:
 
-   `{"routes": [{"group": "Change the features", "name": "Standardise each feature", "state": "met | open | unexplored | tried
+   `{"routes": [{"group": "Change the features", "name": "Standardise each feature", "state": "met | check_done | open | unexplored | tried
    | ruled_out", "ids": ["DRAFT-... or DF..."], "why": "one or two sentences, with numbers", "next": true}], "next": {"title":
    "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "..."}}`
 
    After each run, give it again with what happened: it met its bar
-   (mark it so, with the numbers, and congratulate the person), or it failed (its draft ID). Then update the map.
+   (mark it so, with the numbers, and congratulate the person), it failed (its draft ID), or it was a check (`check_done`). Then update the map.
 4. **Then wait for the person,** who judges whether the idea is good. If they have told you to run on your own, check the
    proposal as "Before each experiment" says, run it, and carry on with the next, within the time and cost they gave you.
    Run only what runs on a computer: a trial, or any work on people, animals or in a lab, is proposed, never started.

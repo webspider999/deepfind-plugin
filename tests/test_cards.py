@@ -113,6 +113,14 @@ def test_the_ai_is_told_what_the_person_checked_and_changed_in_a_draft(F, tmp_pa
     C.run({"do": "undo", "of": ["b" * 12], "uid": "c" * 12}); assert F.answers()[0].endswith("changed nothing")
     C.run({"do": "undo", "of": ["a" * 12], "uid": "d" * 12}); assert F.answers() == []
 
+def test_a_check_is_not_a_success(F, tmp_path):
+    """Web's Windows run, 23 Dec 2026: "Congrats! Find which flowers are always missed met its bar", with no gain at all"""
+    look = {**ROUTE, "name": "Find which flowers are always missed", "state": "check_done", "ids": [], "why": "Raw 5-NN misses 5 of 150 flowers.", "next": False}
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [look, {**ROUTE, "name": "b", "next": False}], "next": None})
+    w = C.words("plan/1"); assert "Congrat" not in w and "Now that" not in w and "check done, not a gain" in w and "Check done (not a gain)" in (F.plan(1) / "plan.md").read_text()
+    for bad in ({**look, "why": "It was looked at."}, {**look, "next": True}):
+        with pytest.raises(ff.Problem): give(F, tmp_path, {"routes": [bad], "next": None})
+
 def test_a_finished_plan_asks_for_its_failed_attempts(F, tmp_path):
     C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); done = lambda: C.state()["plans"][0]["done"]
     give(F, tmp_path, {"routes": [{**ROUTE, "ids": [i]}], "next": None}); assert not done() and "Now that you're done" not in C.words("plan/1")

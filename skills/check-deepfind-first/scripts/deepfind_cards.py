@@ -344,7 +344,7 @@ class Cards:
         return "\n".join(o).rstrip() + "\n"
 
 
-STATE_WORDS = {"met": "met its bar", "open": "open", "unexplored": "unexplored", "tried": "tried, not settled", "ruled_out": "ruled out, as tested"}
+STATE_WORDS = {"met": "met its bar", "check_done": "check done, not a gain", "open": "open", "unexplored": "unexplored", "tried": "tried, not settled", "ruled_out": "ruled out, as tested"}
 CALL_WORDS = {"counts_against_claim": ("Does it count against the claim?", {"yes": "Yes", "unclear": "Unclear", "no": "No"}),
               "failure_type": ("What kind of failure?", {"null_result": "No effect found", "opposite_result": "The opposite effect", "failed_replication": "Did not replicate", "failed_reproduction": "Did not reproduce", "stopped_early": "Stopped early", "method_dead_end": "Method dead end", "abandoned": "Dropped before a real test"}),
               "failure_layer": ("Where did it fail?", {"implementation": "The code broke down", "communication": "The task was misread", "method": "The method did not work", "hypothesis": "The idea is contradicted", "measurement": "The measure could not tell"}),
