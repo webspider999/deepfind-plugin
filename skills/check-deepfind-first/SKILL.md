@@ -113,7 +113,10 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
    population, a dataset, a system). Write them as plain names.
 3. **Search DeepFind.** Call `deepfind_search` with the names together, then with each alone if the first lists nothing.
    Read the words it says it did not read: a record listed is listed for the other names only. There is no limit on
-   searches: search every idea, also one that comes up during a run, under every name it goes by.
+   searches: search every idea, also one that comes up during a run, under every name it goes by. A record is listed only
+   when it holds every name read, so give one or two names at a time ("test set", "model selection"). The search covers the
+   trials and the software and machine-learning records alike: do not download DeepFind's library to look for more. Search
+   the way you will test it too, not only the idea: "test set", "evaluation", "machine learning".
 4. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
    was tested on, the method, the outcome, how far it holds, whether it counts against its claim, its known problems
    and answer notes. Never judge a record from its first line or from the search listing.
@@ -264,7 +267,8 @@ quotation marks.
 
 Send your report on the records, without your proposal, to `deepfind_check_answer`, the connector's hallucination checker, and
 fix every problem it lists. Send the fixed report again, and give only a report it returns no problem for. Add nothing
-after the check but the short lines beside the card. It checks by code: IDs, quotations, the parts' headings, claims about
+after the check but the short lines beside the card. Until then say nothing about DeepFind or the result: while the failed
+attempt is being written up, one line saying so is enough. The result, the report and the card come once, together. It checks by code: IDs, quotations, the parts' headings, claims about
 what DeepFind holds, sizes no record gives, suggested routes, targets or drug classes in your reading that no record
 names. It cannot find a statement that is wrong in meaning; read against the records for that.
 
