@@ -90,7 +90,8 @@ Write one JSON object in DeepFind's format 0.1
   when a study ended for a reason that does not bear on the claim (out of money, staff or participants). Use
   `opposite_result` only for an effect clearly the wrong way; a small miss within noise is `null_result` with `unclear`.
 - `transferability.scope`: `broad`, `setup_bound` (tied to this setup: model, dose, protocol, software), `sample_bound`
-  (tied to this sample or dataset) or `unknown`.
+  (tied to this sample or dataset) or `unknown`. When only one dataset and one setup were tried, both hold: choose
+  `sample_bound`, and name the setup in `does_not_apply_when`, so that attempts of one plan are labelled alike.
 - `draft` is this plugin's own part, not DeepFind's format, and is taken out when the attempt is submitted:
   - `why`: one sentence of reason for each of the four judgement calls: what in the files made it that answer, with its
     numbers. For `unclear`, say what stopped the run from settling it. Give no lean: never "leans negative", "probably no" or

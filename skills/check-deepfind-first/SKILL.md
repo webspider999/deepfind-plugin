@@ -218,8 +218,11 @@ failed attempts to check at the top, the map, the next experiment, and a way int
 the plan's card opens it.
 
 - **On their own computer: the live card.** Run the view alone, in the background. It opens in their browser, from their own
-  files, and sends nothing anywhere. Give them the link it prints. It follows the folder: after a run, tell them to reload it.
+  files, and sends nothing anywhere. Give them the link it prints. After each run, run the view again: it opens the
+  new state by itself, and an older tab catches up when they come back to it.
   What they press is kept in the folder, not told to you: tell them to say "go on" when they are done, then run `answers`.
+  It lists what they checked and changed in each failed attempt too: go by it, never say a draft may be unchecked when it says it
+  was checked, and move a route whose answer they changed.
 - **In a cloud session, or when they are on another device than this computer: a page.** Add `--page <file.html>`, in a
   temporary folder, and publish the file as a private artifact, at once. You may look at what it holds first, but publish it
   exactly as the script wrote it: never retype, restyle or shorten it. One plan has one page: publish it again to the same

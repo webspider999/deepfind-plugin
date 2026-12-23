@@ -137,6 +137,14 @@ ANSWERS = {"run": "Run it", "change": "Change it", "reject": "Not this one"}
 NOTES = re.compile(r"^NOTES-\d{8}-[0-9a-f]{6}$")
 
 
+def said(d):
+    """what a failed attempt says, field by field, to tell what the person changed in it"""
+    part = lambda k, q="description": (d.get(k) or {}).get(q) or ""; out = part("outcome"); m = re.search(r"^Failure layer: *(.*)$", out, re.M)
+    return {"counts_against_claim": d.get("counts_against_claim") or "", "failure_type": d.get("failure_type") or "", "failure_layer": m[1].strip() if m else "",
+            "transferability": part("transferability", "scope"), "the one-line summary": d.get("summary") or "", "the claim": d.get("claim") or "",
+            "what it was tested on": part("tested_on"), "the method": part("method"), "the outcome": re.sub(r"^Failure layer:.*$", "", out, flags=re.M)}
+
+
 class Folder:
     def __init__(self, root):
         self.top = root / "deepfind"; self.plans_dir = self.top / "plans"; self.file = self.top / "project.json"
@@ -422,6 +430,16 @@ class Folder:
             for y in self.read_dropped(d):
                 if y["state"] == "waiting": o.append(f"plan {n:03d}, waiting for the person: {y['idea']} ({y['id']})")
                 elif y.get("answered"): o.append(f"plan {n:03d}, {y['idea']} ({y['id']}): {'drop it' if y['state'] == 'dropped' else 'run it anyway'} ({y['answered']})")
+        # 23 Dec 2026 (Web's Windows run): he had checked a draft in full, and his AI said "if you haven't checked it yet"
+        log = self.top / "from-cards.json"; first = {}
+        for x in (load(log) if log.exists() else {}).values():
+            if x.get("do") == "save_draft" and "text" in x.get("was", {}): first.setdefault(x["on"]["id"], x["was"]["text"])
+        for i, f, w in self.drafts():
+            if not w.startswith("plan "): continue
+            d = load(f); done = (d.get("draft") or {}).get("checked") or {}
+            now = said(d); was = said(json.loads(first[i])) if i in first else now
+            new = [f"{k} is now {now[k] or 'empty'} (was {was[k] or 'empty'})" if k in CALLS else f"{k} was reworded" for k in now if now[k] != was[k]]
+            if done or new: o.append(f"{w}, {i}: the person checked {len(done)} of 4 judgement calls" + ("; changed: " + "; ".join(new) if new else "; changed nothing"))
         for i, f, g in self.notes():
             if g is None: o.append(f"{i}: notes to read, {f}")
         return o

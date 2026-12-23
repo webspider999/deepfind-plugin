@@ -101,6 +101,18 @@ def test_a_new_draft_stands_apart_until_the_person_answers_or_checks_it(F, tmp_p
     b = run("b", "two"); assert new() == {b}; w = C.words("plan/1"); assert w.index("NEW, just written: " + b) < w.index("- " + a)
     v = C.state()["drafts"][b]; C.save_draft({"id": b, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}}); assert new() == set() and F.check() == []
 
+def test_the_ai_is_told_what_the_person_checked_and_changed_in_a_draft(F, tmp_path):
+    """Web's Windows run, 23 Dec 2026: he had checked all four calls; `answers` said only "Run it" """
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None})
+    assert F.answers() == []; every = {k: True for k in ff.CALLS}
+    def save(uid, **new): v = C.state()["drafts"][i]; C.run({"do": "save_draft", "uid": uid, "id": i, "seen": v["seen"], "values": {**v["values"], **new}, "ticks": every})
+    save("a" * 12); assert F.answers() == [f"plan 001, {i}: the person checked 4 of 4 judgement calls; changed nothing"]
+    old = C.state()["drafts"][i]["values"]["counts_against_claim"]; new = "no" if old != "no" else "yes"
+    save("b" * 12, counts_against_claim=new, claim="Another claim, in his words."); a = F.answers()[0]
+    assert f"counts_against_claim is now {new} (was {old})" in a and "the claim was reworded" in a and "failure_type" not in a
+    C.run({"do": "undo", "of": ["b" * 12], "uid": "c" * 12}); assert F.answers()[0].endswith("changed nothing")
+    C.run({"do": "undo", "of": ["a" * 12], "uid": "d" * 12}); assert F.answers() == []
+
 def test_a_finished_plan_asks_for_its_failed_attempts(F, tmp_path):
     C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); done = lambda: C.state()["plans"][0]["done"]
     give(F, tmp_path, {"routes": [{**ROUTE, "ids": [i]}], "next": None}); assert not done() and "Now that you're done" not in C.words("plan/1")
