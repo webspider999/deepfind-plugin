@@ -42,7 +42,7 @@ FILES = {
 
 
 DF = re.compile(r"^DF(?!9)\d{12}$")
-STATES = {"met": "Met its bar", "check_done": "Check done (not a gain)", "open": "Open (your AI's judgement)", "unexplored": "Unexplored", "tried": "Tried, not settled",
+STATES = {"met": "Met its bar", "check_done": "Fact-finding, not an attempt", "open": "Open (your AI's judgement)", "unexplored": "Unexplored", "tried": "Tried, not settled",
           "ruled_out": "Ruled out, as tested"}
 MARK = re.compile(r"<!-- map: .*?-->\n.*?<!-- end of map -->", re.S)
 CALLS = {"counts_against_claim": ("yes", "unclear", "no"),
@@ -297,9 +297,9 @@ class Folder:
             if y["state"] == "ruled_out":
                 for i in y["ids"]:
                     if i in mine and load(mine[i]).get("counts_against_claim") != "yes": raise Problem(f"{w}: {i} does not count against its claim, so it cannot rule a route out")
-            if y["state"] in ("met", "check_done") and not re.search(r"\d", y["why"]): raise Problem(f"{w}: say the numbers " + ("that met the bar" if y["state"] == "met" else "the check found"))
+            if y["state"] in ("met", "check_done") and not re.search(r"\d", y["why"]): raise Problem(f"{w}: say the numbers " + ("that met the bar" if y["state"] == "met" else "the run found"))
             if y["next"] is not False:
-                if y["next"] is not True or y["state"] not in ("open", "unexplored", "tried"): raise Problem(f"{w}: next is true or false, and never on a route that is ruled out, met its bar or is a check already done")
+                if y["next"] is not True or y["state"] not in ("open", "unexplored", "tried"): raise Problem(f"{w}: next is true or false, and never on a route that is ruled out, met its bar or is fact-finding already done")
                 nexts += 1
             routes.append(y)
         if nexts > 1: raise Problem("only one route is next")

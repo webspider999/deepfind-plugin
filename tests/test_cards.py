@@ -117,7 +117,7 @@ def test_a_check_is_not_a_success(F, tmp_path):
     """Web's Windows run, 23 Dec 2026: "Congrats! Find which flowers are always missed met its bar", with no gain at all"""
     look = {**ROUTE, "name": "Find which flowers are always missed", "state": "check_done", "ids": [], "why": "Raw 5-NN misses 5 of 150 flowers.", "next": False}
     C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [look, {**ROUTE, "name": "b", "next": False}], "next": None})
-    w = C.words("plan/1"); assert "Congrat" not in w and "Now that" not in w and "check done, not a gain" in w and "Check done (not a gain)" in (F.plan(1) / "plan.md").read_text()
+    w = C.words("plan/1"); assert "Congrat" not in w and "Now that" not in w and "fact-finding, not an attempt" in w and "Fact-finding, not an attempt" in (F.plan(1) / "plan.md").read_text()
     for bad in ({**look, "why": "It was looked at."}, {**look, "next": True}):
         with pytest.raises(ff.Problem): give(F, tmp_path, {"routes": [bad], "next": None})
 

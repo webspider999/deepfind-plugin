@@ -175,7 +175,7 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    - **Met its bar**: it was run and reached the bar set before the run. Give the numbers. It holds for what was tested; it is
      the person's own finding, kept in the plan and never sent to DeepFind. Only a run that tried a way of reaching the
      plan's goal, against the goal's own bar, can be this: the card congratulates the person on it.
-   - **Check done** (`check_done`): a run that only looks, and tries no way of reaching the goal: which samples are missed, how
+   - **Fact-finding, not an attempt** (`check_done`): a run that only gathers facts, and tries no way of reaching the goal: which samples are missed, how
      noisy the score is, whether the data can show the target. Give what it found, in numbers, whichever way it came out. It is
      never "met", it is no failed attempt and gets no draft, and nobody is congratulated on it.
    - **Ruled out, as tested**: by a DeepFind record that counts against its claim, or by this project's own failed attempt
@@ -201,7 +201,7 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "..."}}`
 
    After each run, give it again with what happened: it met its bar
-   (mark it so, with the numbers, and congratulate the person), it failed (its draft ID), or it was a check (`check_done`). Then update the map.
+   (mark it so, with the numbers, and congratulate the person), it failed (its draft ID), or it was fact-finding (`check_done`). Then update the map.
 4. **Then wait for the person,** who judges whether the idea is good. If they have told you to run on your own, check the
    proposal as "Before each experiment" says, run it, and carry on with the next, within the time and cost they gave you.
    Run only what runs on a computer: a trial, or any work on people, animals or in a lab, is proposed, never started.
@@ -227,6 +227,7 @@ the plan's card opens it.
   What they press is kept in the folder, not told to you: tell them to say "go on" when they are done, then run `answers`.
   It lists what they checked and changed in each failed attempt too: go by it, never say a draft may be unchecked when it says it
   was checked, and move a route whose answer they changed.
+  When an older card closes by itself, say nothing about it: a newer one is open, or `answers` holds what they did.
 - **In a cloud session, or when they are on another device than this computer: a page.** Add `--page <file.html>`, in a
   temporary folder, and publish the file as a private artifact, at once. You may look at what it holds first, but publish it
   exactly as the script wrote it: never retype, restyle or shorten it. One plan has one page: publish it again to the same

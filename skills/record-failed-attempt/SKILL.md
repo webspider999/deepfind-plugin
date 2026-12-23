@@ -12,7 +12,7 @@ Draft no record for:
 
 - a run that never reached a result (it crashed, ran out of memory or time, or hit a bug in your own code): it did not
   test the idea, so note it in the run's notes;
-- a check that tried no way of reaching the plan's goal (which samples are missed, how noisy the score is): mark it
+- a fact-finding run that tried no way of reaching the plan's goal (which samples are missed, how noisy the score is): mark it
   `check_done` on the map;
 - an idea dropped because of a DeepFind record: log it with the folder script's `drop` instead, as the
   check-deepfind-first skill says.
