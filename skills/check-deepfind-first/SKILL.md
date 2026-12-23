@@ -191,6 +191,9 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    - **used**: the IDs that shaped it, and how each did;
    - **rejected**: the IDs that seemed to bear on it and do not, and why;
    - what will count as failure, fixed now, before the run, and how many runs or seeds it takes to tell that from noise.
+     Splitting the same samples again and again measures the luck of the split, not of the samples: for a gain on a dataset, plan
+     an interval over the samples too (resample them, say 10,000 times), and say what the result is when that interval holds
+     both 0 and the target: not settled.
    A proposal must not repeat a route that is ruled out. If you think a ruled-out route deserves another look, say what is
    different this time in the record's own terms.
 3. **Put the map and the proposal in the plan** before anything runs: write them to a JSON file outside `deepfind/` and give
