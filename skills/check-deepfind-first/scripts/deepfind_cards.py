@@ -17,8 +17,8 @@ Three ways to show each of these:
     deepfind_cards.py apply <file>         save the message a person pasted from a page (the whole message, unchanged)
 
 Add --root <folder> to say where the project is, and --no-open to print the link only. The live card listens on 127.0.0.1 at a random
-port and a secret address, reads and writes the deepfind/ folder, and makes no outside request. It closes after 30 minutes
-without use. Standard library only."""
+port and a secret address, reads and writes the deepfind/ folder, and makes no outside request. It keeps
+running after this command ends, and closes after 30 minutes without use. Standard library only."""
 import base64
 import datetime as dt
 import hashlib
@@ -27,7 +27,9 @@ import json
 import os
 import re
 import secrets
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
@@ -408,7 +410,30 @@ def serve(root, start):
     return srv, f"http://127.0.0.1:{port}/{token}/"
 
 
+def start_apart(root, start):
+    """Starts the card as a program of its own and gives its link. 23 Dec 2026: run inside Claude Code, it held up /exit with
+    "background work is running", and nobody could know that this was only the card."""
+    how = {"stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.DEVNULL, "cwd": tempfile.gettempdir(), "close_fds": True}
+    cmd = [sys.executable, str(HERE / "deepfind_cards.py"), "--serve", str(root), start]
+    if os.name == "nt":
+        flags = 0x00000008 | 0x00000200         # DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
+        try: p = subprocess.Popen(cmd, creationflags=flags | 0x01000000, **how)       # CREATE_BREAKAWAY_FROM_JOB, not allowed everywhere
+        except OSError: p = subprocess.Popen(cmd, creationflags=flags, **how)
+    else: p = subprocess.Popen(cmd, start_new_session=True, **how)
+    url = p.stdout.readline().decode().strip(); p.stdout.close()
+    if not url.startswith("http://127.0.0.1:"): raise Problem("the card could not be started. Use --text, or --page with a file.")
+    p.returncode = 0        # it lives on by itself: nothing here waits for it
+    return url
+
+
+def serve_apart(root, start):
+    srv, url = serve(root, start); print(url, flush=True)
+    null = os.open(os.devnull, os.O_WRONLY); os.dup2(null, 1); os.close(null)          # lets go of the command that started it
+    srv.serve_forever(); return 0
+
+
 def main(argv):
+    if argv[:1] == ["--serve"] and len(argv) == 3: return serve_apart(Path(argv[1]), argv[2])
     root = None; quiet = "--no-open" in argv; argv = [a for a in argv if a != "--no-open"]
     if "--root" in argv:
         k = argv.index("--root"); root = argv[k + 1]; argv = argv[:k] + argv[k + 2:]
@@ -430,11 +455,9 @@ def main(argv):
         out.write_bytes(page(start, "page", Cards(F.top.parent).for_page(start)))
         print(f"{out}\nIt holds only this view, unpublished work included: keep its link private. Publish or send the file as it is; do not read it in or rewrite it."); return 0
     if os.environ.get("CLAUDE_CODE_REMOTE") == "true": raise Problem("This session runs in the cloud, so the person's browser cannot open the live card. Use --page and give them a private link, or --text.")
-    srv, url = serve(F.top.parent, start)
+    url = start_apart(F.top.parent, start)
     print(f"The card is open in the browser of this computer:\n{url}\nOnly this computer can open that link. Nothing is uploaded. It closes after 30 minutes without use.", flush=True)
     if not quiet: webbrowser.open(url)
-    try: srv.serve_forever()
-    except KeyboardInterrupt: pass
     return 0
 
 

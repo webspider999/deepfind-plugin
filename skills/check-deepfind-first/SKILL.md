@@ -140,7 +140,8 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
      rules nothing out.
    - **Outside a failure's limits**: where the plan differs from a failed attempt in a way the record itself names, in
      the record's words (its `does_not_apply_when`, its scope, what it was tested on), quoted.
-   - **No record**: the names the search did not read, and what was searched and listed nothing.
+   - **No record**: the names the search did not read, and what was searched and listed nothing. Write searched
+     words without quotation marks: those are for a record's own words.
 
    Under these headings, never call a route promising, open or worth trying, never rank routes and never suggest an
    experiment: they say what the records hold, and only that. A route under "Tried, not settled", "Outside a failure's
@@ -221,13 +222,13 @@ failed attempts to check at the top, the map, the next experiment, and a way int
 `draft <draft ID>`, `dropped <plan number>`, `add`, `notes <notes ID>` and `changed`. Never make a page of its own for one draft:
 the plan's card opens it.
 
-- **On their own computer: the live card.** Run the view alone, in the background. It opens in their browser, from their own
-  files, and sends nothing anywhere. Give them the link it prints. After each run, run the view again: it opens the
+- **On their own computer: the live card.** Run the view alone, not in the background: it opens the card in their
+  browser, prints its link and ends, while the card runs on by itself. It reads their own files and sends nothing anywhere. Give
+  them the link. After each run, run the view again: it opens the
   new state by itself, and an older tab catches up when they come back to it.
   What they press is kept in the folder, not told to you: tell them to say "go on" when they are done, then run `answers`.
   It lists what they checked and changed in each failed attempt too: go by it, never say a draft may be unchecked when it says it
   was checked, and move a route whose answer they changed.
-  When an older card closes by itself, say nothing about it: a newer one is open, or `answers` holds what they did.
 - **In a cloud session, or when they are on another device than this computer: a page.** Add `--page <file.html>`, in a
   temporary folder, and publish the file as a private artifact, at once. You may look at what it holds first, but publish it
   exactly as the script wrote it: never retype, restyle or shorten it. One plan has one page: publish it again to the same

@@ -321,7 +321,7 @@ class Folder:
 
     def _put_map(self, d, m):
         f = d / "plan.md"; t = f.read_text(encoding="utf-8") if f.exists() else ""; part = self.map_text(m)
-        save(d / "map.json", m)
+        save(d / "map.json", {**m, "text_sha256": hashlib.sha256(part.encode()).hexdigest()})
         save(f, MARK.sub(lambda _: part, t, count=1) if MARK.search(t) else t.rstrip("\n") + "\n\n" + part + "\n")
 
     @staticmethod
@@ -472,7 +472,9 @@ class Folder:
                 self.read_dropped(d)
                 if (d / "map.json").exists() and (d / "plan.md").is_file():
                     k = MARK.search((d / "plan.md").read_text(encoding="utf-8"))
-                    if not k or k[0] != self.map_text(self.read_map(d)): bad.append(f"{d.name}/plan.md: its map was changed by hand. Read the change, and put it in with set-map, or it is lost at the next one")
+                    # a map written by an earlier version of this plugin, whose headings read otherwise, was not changed by hand
+                    m = self.read_map(d); mine = k and (k[0] == self.map_text(m) or hashlib.sha256(k[0].encode()).hexdigest() == m.get("text_sha256"))
+                    if not mine: bad.append(f"{d.name}/plan.md: its map was changed by hand. Read the change, and put it in with set-map, or it is lost at the next one")
             except (Problem, KeyError, TypeError) as e: bad.append(f"{d.name}: {e}")
             for f in sorted((d / "failed-attempts").glob("*.json")) if (d / "failed-attempts").is_dir() else []:
                 if not DRAFT.match(f.name): bad.append(f"{d.name}/failed-attempts/{f.name}: no draft ID in its name; it is not being used")

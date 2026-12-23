@@ -147,3 +147,18 @@ def test_notes_for_a_known_plan_open_on_that_plan(F, tmp_path):
     p.write_text(json.dumps({"plan": 2, "found": [{"name": "one"}]})); F.found(i, p); C = dc.Cards(F.top.parent); assert C.state()["found"][i]["plan"] == 2
     p.write_text(json.dumps({"plan": 9, "found": [{"name": "one"}]}))
     with pytest.raises(ff.Problem): F.found(i, p)
+
+def test_the_card_runs_on_by_itself(F):
+    """Web, 23 Dec 2026: "it says background work is running when I try to exit." """
+    import os, signal, subprocess, time, urllib.request
+    t = time.monotonic(); r = subprocess.run([sys.executable, str(Path(dc.__file__)), "plan", "1", "--no-open", "--root", str(F.top.parent)], capture_output=True, text=True, timeout=30, env={k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"})
+    url = next(x for x in r.stdout.split() if x.startswith("http://")); assert r.returncode == 0 and time.monotonic() - t < 20      # the command has ended, its output is closed
+    assert b"DeepFind" in urllib.request.urlopen(url).read()
+    pid = next(int(p.name) for p in Path("/proc").iterdir() if p.name.isdigit() and str(F.top.parent).encode() in (p / "cmdline").read_bytes() and b"--serve" in (p / "cmdline").read_bytes()) if Path("/proc").exists() else None
+    if pid: assert os.getsid(pid) == pid != os.getsid(0); os.kill(pid, signal.SIGTERM)
+
+def test_a_new_wording_is_not_a_change_by_hand(F, tmp_path, monkeypatch):
+    """Web's Windows run, 23 Dec 2026: after an update `check` said his map "was changed by hand" """
+    look = {**ROUTE, "state": "check_done", "why": "5 of 150 are missed."}
+    monkeypatch.setitem(ff.STATES, "check_done", "Check done (not a gain)"); give(F, tmp_path, {"routes": [look], "next": None}); monkeypatch.undo()
+    assert F.check() == []; f = F.plan(1) / "plan.md"; f.write_text(f.read_text().replace("5 of 150", "9 of 150")); assert "changed by hand" in F.check()[0]
