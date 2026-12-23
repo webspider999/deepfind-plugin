@@ -89,3 +89,12 @@ def test_odd_names_and_questions(F):
 def test_from_a_subfolder_it_finds_the_projects_top(tmp_path):
     subprocess.run(["git", "init", "-q", str(tmp_path)]); (tmp_path / "a/b").mkdir(parents=True)
     r = subprocess.run([sys.executable, str(S), "new-plan", "q", "s"], cwd=tmp_path / "a/b", capture_output=True, text=True); assert r.stdout.strip() == str(tmp_path / "deepfind/plans/plan-001-s")
+
+def test_it_prints_any_letter_where_the_system_cannot(tmp_path):
+    """Windows: a pipe is cp1252 there, and a plan with other letters stopped the script"""
+    import os, subprocess, sys
+    from pathlib import Path
+    d = Path(__file__).resolve().parents[1] / "skills/check-deepfind-first/scripts"; e = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    run = lambda f, *a: subprocess.run([sys.executable, str(d / f), *a, "--root", str(tmp_path)], capture_output=True, env=e)
+    assert run("deepfind_folder.py", "new-plan", "Does β → α work? 日本", "x").returncode == 0
+    for r in (run("deepfind_folder.py", "list"), run("deepfind_cards.py", "plan", "1", "--text")): assert r.returncode == 0 and "β → α work? 日本" in r.stdout.decode("utf-8"), r.stderr

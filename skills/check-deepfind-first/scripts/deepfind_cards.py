@@ -439,5 +439,6 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    for out in (sys.stdout, sys.stderr): out.reconfigure(encoding="utf-8", errors="replace")   # Windows prints in its own code page otherwise
     try: sys.exit(main(sys.argv[1:]))
     except Problem as e: sys.exit(str(e))
