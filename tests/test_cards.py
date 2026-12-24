@@ -1,0 +1,164 @@
+"""The cards' data and its limits. The browser checks run in DeepFind's workspace."""
+import importlib.util, json, re, sys
+from pathlib import Path
+import pytest
+ROOT = Path(__file__).parents[1]; S = ROOT / "skills/check-deepfind-first/scripts"; sys.path.insert(0, str(S))
+import deepfind_folder as ff, deepfind_cards as dc
+
+ROUTE = {"group": "g", "name": "n", "state": "open", "ids": [], "why": "w"}
+@pytest.fixture
+def F(tmp_path): (tmp_path / "p").mkdir(); f = ff.Folder(tmp_path / "p"); f.new_plan("Q?", "q"); return f
+def give(F, tmp_path, obj, cmd="set_map", n=1): p = tmp_path / "x.json"; p.write_text(json.dumps(obj)); return getattr(F, cmd)(n, p)
+def template():
+    t = (ROOT / "skills/record-failed-attempt/SKILL.md").read_text(); return json.loads(re.search(r"```json\n(.*?)\n```", t, re.S)[1])
+
+def test_the_version_is_the_same_everywhere():
+    v = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())["version"]
+    for f in ("skills/check-deepfind-first/SKILL.md", "skills/record-failed-attempt/SKILL.md", "agents/failure-curator.md"):
+        assert set(re.findall(r"(?:plugin|version) (0\.\d+\.\d+)", (ROOT / f).read_text())) == {v}, f
+    name = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())["name"]
+    assert f"deepfind@{name}" in (ROOT / "README.md").read_text() and name in (ROOT / "skills/check-deepfind-first/SKILL.md").read_text()
+
+def test_the_template_follows_the_skills_own_rules():
+    """Web asked, 22 Dec 2026: the old example said yes for one run, gave advice, and held an empty field"""
+    d = template(); v = dc.split(d)
+    assert d["counts_against_claim"] == "unclear" and v["failure_layer"] == "measurement" and "advice" not in d and "null" not in json.dumps(d).replace("null_result", "")
+    assert set(d["draft"]["why"]) == set(ff.CALLS) and all(v[k] in ok for k, ok in ff.CALLS.items())
+    assert not re.search(r"lean|probabl|likely", " ".join(d["draft"]["why"].values()))
+
+@pytest.mark.parametrize("bad, says", [
+    ({**ROUTE, "state": "dead"}, "state is one of"), ({**ROUTE, "state": "ruled_out"}, "needs the ID"), ({**ROUTE, "ids": ["DF900000000001"]}, "neither"),
+    ({**ROUTE, "ids": ["DRAFT-20261222-000000"]}, "neither"), ({**ROUTE, "state": "met", "why": "it worked"}, "numbers"), ({**ROUTE, "state": "ruled_out", "ids": ["DF000000043457"], "next": True}, "never on a route"),
+    ({**ROUTE, "why": "x --> y"}, "may not hold"), ({**ROUTE, "extra": 1}, "only group")])
+def test_a_map_that_would_mislead_is_refused(F, tmp_path, bad, says):
+    with pytest.raises(ff.Problem, match=says): give(F, tmp_path, {"routes": [bad], "next": None})
+    assert F.read_map(F.plan(1))["routes"] == []
+
+def test_an_unclear_attempt_cannot_rule_a_route_out(F, tmp_path):
+    i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template()}))
+    with pytest.raises(ff.Problem, match="does not count against"): give(F, tmp_path, {"routes": [{**ROUTE, "state": "ruled_out", "ids": [i]}], "next": None})
+    give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None}); assert "Tried, not settled" in (F.plan(1) / "plan.md").read_text() and F.check() == []
+
+def test_a_map_changed_by_hand_is_noticed_and_the_rest_of_the_plan_is_kept(F, tmp_path):
+    give(F, tmp_path, {"routes": [ROUTE], "next": None}); p = F.plan(1) / "plan.md"; p.write_text(p.read_text() + "\nMy own note.\n"); assert F.check() == []
+    p.write_text(p.read_text().replace("- g: n", "- g: changed")); assert "changed by hand" in F.check()[0]
+    give(F, tmp_path, {"routes": [ROUTE], "next": None}); assert F.check() == [] and "My own note." in p.read_text()
+
+def test_an_answer_belongs_to_the_proposal_it_was_given_for(F, tmp_path):
+    p = {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}; give(F, tmp_path, {"routes": [ROUTE], "next": p}); F.answer(1, "t", "run", "")
+    give(F, tmp_path, {"routes": [ROUTE, ROUTE], "next": p}); assert "Run it" in F.answers()[0]
+    give(F, tmp_path, {"routes": [ROUTE], "next": {**p, "what": "another thing"}}); assert F.answers() == []
+    with pytest.raises(ff.Problem, match="changed the proposal"): F.answer(1, "old", "run", "")
+
+def test_ticks_do_not_make_a_submitted_attempt_look_changed(F):
+    i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); F.deposited(i, "DF000000043457", "1"); C = dc.Cards(F.top.parent)
+    v = C.state()["drafts"][i]; assert v["deposit"]["changed"] is False
+    C.save_draft({"id": i, "seen": v["seen"], "values": v["values"], "ticks": {"failure_type": True}}); v = C.state()["drafts"][i]; assert v["ticks"] == {"failure_type": True} and not v["deposit"]["changed"]
+    C.save_draft({"id": i, "seen": v["seen"], "values": {**v["values"], "method": "other"}, "ticks": {}}); assert C.state()["drafts"][i]["deposit"]["fields"] == ["method"]
+
+def test_no_live_card_opens_in_the_cloud(F, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    with pytest.raises(ff.Problem, match="runs in the cloud"): dc.main(["plan", "1", "--root", str(F.top.parent), "--no-open"])
+
+def message(F, *actions, project=None):
+    t = json.dumps({"project": project or F.project()["project"], "actions": actions}); h = 0x811C9DC5
+    for c in t.encode(): h = (h ^ c) * 0x01000193 & 0xFFFFFFFF
+    return f"Save this.\n\nDEEPFIND-CARD {t} #{h:08x}\n"
+
+def test_a_page_holds_only_what_it_shows(F, tmp_path, monkeypatch):
+    """a page can leave this computer, so another plan's unpublished work must not be in it"""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true"); F.new_plan("A secret second question?", "s"); o = tmp_path / "c.html"; R = ["--root", str(F.top.parent)]
+    i, f = F.new_draft(2, "a"); f.write_text(json.dumps({**template(), "id": i})); assert dc.main(["plan", "1", "--page", str(o), *R]) == 0
+    h = o.read_text(); assert "Q?" in h and "secret second" not in h and i not in h and "{{" not in h and not re.search(r"""(src|href)=["']?https?:|@import|fetch\(['"]https?:""", h)
+    assert dc.main(["draft", i, "--page", str(o), *R]) == 0 and i in o.read_text() and "Q?" not in o.read_text()
+    with pytest.raises(ff.Problem, match="outside"): dc.main(["plan", "1", "--page", str(F.top / "c.html"), *R])
+
+def test_a_pages_message_is_saved_once_and_only_as_written(F, tmp_path):
+    C = dc.Cards(F.top.parent); m = message(F, {"do": "new_plan", "question": "New?", "uid": "a1a1a1a1a1a1"}, {"do": "answer", "plan": 1, "choice": "run", "note": "", "uid": "a2a2a2a2a2a2"})
+    with pytest.raises(ff.Problem, match="changed on the way"): C.apply(m.replace("New?", "Old?"))
+    with pytest.raises(ff.Problem, match="another project"): C.apply(message(F, project="other"))
+    with pytest.raises(ff.Problem, match="no card message"): C.apply("hello")
+    said = C.apply(m); assert said[0] == "Saved: the new plan, plan 002" and said[1].startswith("Not saved: your answer on plan 1") and len(F.plans()) == 2
+    assert C.apply(m)[0].startswith("Saved before") and len(F.plans()) == 2 and F.check() == []
+
+def test_a_draft_changed_since_the_page_was_made_is_not_overwritten(F):
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); v = C.state()["drafts"][i]
+    b = {"do": "save_draft", "id": i, "seen": v["seen"], "values": {**v["values"], "method": "from the page"}, "ticks": {}, "uid": "b1b1b1b1b1b1", "before": []}
+    f.write_text(json.dumps({**json.loads(f.read_text()), "outcome": "changed by the agent"})); assert C.apply(message(F, b))[0].startswith("Not saved") and "changed by the agent" in f.read_text()
+
+def test_every_view_has_words(F, tmp_path):
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None})
+    assert "tried, not settled" in C.words("plan/1"); w = C.words("draft/" + i); assert "Not a DeepFind record" in w and "0 of 4 checked" in w and "None" not in w
+    assert "None" in C.words("dropped/1") and "has changed here" in C.words("changed")
+    for k, v in dc.CALL_WORDS.items(): assert set(v[1]) == set(ff.CALLS[k])
+
+def test_a_new_draft_stands_apart_until_the_person_answers_or_checks_it(F, tmp_path):
+    """Web, 22 Dec 2026: "it isn't obvious that it's my new draft, what if there were other drafts from before?" """""
+    C = dc.Cards(F.top.parent); nxt = {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}
+    def run(name, title): i, f = F.new_draft(1, name); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": {**nxt, "title": title}}); return i
+    new = lambda: {i for i, d in C.state()["drafts"].items() if d["new"]}
+    a = run("a", "one"); assert new() == {a}; assert ff.main(["answer", "1", "run", "--root", str(F.top.parent)]) == 0
+    b = run("b", "two"); assert new() == {b}; w = C.words("plan/1"); assert w.index("NEW, just written: " + b) < w.index("- " + a)
+    v = C.state()["drafts"][b]; C.save_draft({"id": b, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}}); assert new() == set() and F.check() == []
+
+def test_the_ai_is_told_what_the_person_checked_and_changed_in_a_draft(F, tmp_path):
+    """Web's Windows run, 23 Dec 2026: he had checked all four calls; `answers` said only "Run it" """
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None})
+    assert F.answers() == []; every = {k: True for k in ff.CALLS}
+    def save(uid, **new): v = C.state()["drafts"][i]; C.run({"do": "save_draft", "uid": uid, "id": i, "seen": v["seen"], "values": {**v["values"], **new}, "ticks": every})
+    save("a" * 12); assert F.answers() == [f"plan 001, {i}: the person checked 4 of 4 judgement calls; changed nothing"]
+    old = C.state()["drafts"][i]["values"]["counts_against_claim"]; new = "no" if old != "no" else "yes"
+    save("b" * 12, counts_against_claim=new, claim="Another claim, in his words."); a = F.answers()[0]
+    assert f"counts_against_claim is now {new} (was {old})" in a and "the claim was reworded" in a and "failure_type" not in a
+    C.run({"do": "undo", "of": ["b" * 12], "uid": "c" * 12}); assert F.answers()[0].endswith("changed nothing")
+    C.run({"do": "undo", "of": ["a" * 12], "uid": "d" * 12}); assert F.answers() == []
+
+def test_a_check_is_not_a_success(F, tmp_path):
+    """Web's Windows run, 23 Dec 2026: "Congrats! Find which flowers are always missed met its bar", with no gain at all"""
+    look = {**ROUTE, "name": "Find which flowers are always missed", "state": "check_done", "ids": [], "why": "Raw 5-NN misses 5 of 150 flowers.", "next": False}
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [look, {**ROUTE, "name": "b", "next": False}], "next": None})
+    w = C.words("plan/1"); assert "Congrat" not in w and "Now that" not in w and "fact-finding, not an attempt" in w and "Fact-finding, not an attempt" in (F.plan(1) / "plan.md").read_text()
+    for bad in ({**look, "why": "It was looked at."}, {**look, "next": True}):
+        with pytest.raises(ff.Problem): give(F, tmp_path, {"routes": [bad], "next": None})
+
+def test_a_finished_plan_asks_for_its_failed_attempts(F, tmp_path):
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps({**template(), "id": i})); done = lambda: C.state()["plans"][0]["done"]
+    give(F, tmp_path, {"routes": [{**ROUTE, "ids": [i]}], "next": None}); assert not done() and "Now that you're done" not in C.words("plan/1")
+    C.finish({"plan": 1}); assert done() and "Now that you're done" in C.words("plan/1") and "done with it" in F.answers()[0]
+    give(F, tmp_path, {"routes": [ROUTE], "next": {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}}); assert not done()
+    give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None}); assert done()
+
+def test_everything_done_in_a_card_can_be_taken_back(F, tmp_path):
+    """Web, 22 Dec 2026: "There is no undo so now you're stuck in this way and can't change anything" """
+    C = dc.Cards(F.top.parent); i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [ROUTE], "next": {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}})
+    files = lambda: {str(x): x.read_bytes() for x in F.top.rglob("*") if x.is_file() and x.name not in (".lock", "from-cards.json") and "taken-back" not in str(x)}
+    was = files(); v = C.state()["drafts"][i]; u = lambda n: f"{n:012x}"; back = lambda n: C.run({"do": "undo", "of": [u(n)], "uid": u(99)})
+    at = {**{k: "some text of twenty letters" for k in ("claim", "tested_on", "method", "outcome")}, "field": "Computer Science", "year": "2026", "performed_by": "humans", "failure_type": "null_result", "counts_against_claim": "no", "failure_layer": "method", "transferability": "unknown"}
+    for n, b in enumerate(({"do": "answer", "plan": 1, "title": "t", "choice": "run", "note": ""}, {"do": "finish", "plan": 1, "on": True}, {"do": "save_draft", "id": i, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}}, {"do": "add", "plan": 1, "attempt": at})):
+        C.run({**b, "uid": u(n)}); assert files() != was; assert back(n) == {"back": 1}; now = files()
+        if b["do"] == "add": now = {k: json.loads(x) if k.endswith("card.json") else x for k, x in now.items()}; assert len(list(F.top.rglob("taken-back/*.json"))) == 1 and set(now) == set(was)
+        else: assert now == was, b
+    assert back(0) == {"back": 0} and F.check() == []
+    C.run({"do": "save_draft", "id": i, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}, "uid": u(7)}); f.write_text(f.read_text() + " ")
+    with pytest.raises(ff.Problem, match="changed again since"): back(7)
+
+def test_notes_for_a_known_plan_open_on_that_plan(F, tmp_path):
+    F.new_plan("Second?", "s"); i = F.give_notes("tried it"); p = tmp_path / "f.json"
+    p.write_text(json.dumps({"plan": 2, "found": [{"name": "one"}]})); F.found(i, p); C = dc.Cards(F.top.parent); assert C.state()["found"][i]["plan"] == 2
+    p.write_text(json.dumps({"plan": 9, "found": [{"name": "one"}]}))
+    with pytest.raises(ff.Problem): F.found(i, p)
+
+def test_the_card_runs_on_by_itself(F):
+    """Web, 23 Dec 2026: "it says background work is running when I try to exit." """
+    import os, signal, subprocess, time, urllib.request
+    t = time.monotonic(); r = subprocess.run([sys.executable, str(Path(dc.__file__)), "plan", "1", "--no-open", "--root", str(F.top.parent)], capture_output=True, text=True, timeout=30, env={k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"})
+    url = next(x for x in r.stdout.split() if x.startswith("http://")); assert r.returncode == 0 and time.monotonic() - t < 20      # the command has ended, its output is closed
+    assert b"DeepFind" in urllib.request.urlopen(url).read()
+    pid = next(int(p.name) for p in Path("/proc").iterdir() if p.name.isdigit() and str(F.top.parent).encode() in (p / "cmdline").read_bytes() and b"--serve" in (p / "cmdline").read_bytes()) if Path("/proc").exists() else None
+    if pid: assert os.getsid(pid) == pid != os.getsid(0); os.kill(pid, signal.SIGTERM)
+
+def test_a_new_wording_is_not_a_change_by_hand(F, tmp_path, monkeypatch):
+    """Web's Windows run, 23 Dec 2026: after an update `check` said his map "was changed by hand" """
+    look = {**ROUTE, "state": "check_done", "why": "5 of 150 are missed."}
+    monkeypatch.setitem(ff.STATES, "check_done", "Check done (not a gain)"); give(F, tmp_path, {"routes": [look], "next": None}); monkeypatch.undo()
+    assert F.check() == []; f = F.plan(1) / "plan.md"; f.write_text(f.read_text().replace("5 of 150", "9 of 150")); assert "changed by hand" in F.check()[0]

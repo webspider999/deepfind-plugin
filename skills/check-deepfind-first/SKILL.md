@@ -1,9 +1,9 @@
 ---
 name: check-deepfind-first
-description: Use before running an experiment, a training run, a trial or any attempt to test an idea, treatment or method, and before proposing one. Reads this project's own record of failed attempts, then DeepFind's records of failed attempts, and reports every record that bears on the plan with its ID.
+description: Use before running an experiment, a training run, a trial or any attempt to test an idea, treatment or method, and before proposing one. Reads this project's own record of failed attempts, then DeepFind's records of failed attempts, reports every record that bears on the plan with its ID, and lets the agent propose the next experiment inside those limits.
 ---
 
-# Check before you try something
+# Check before you try something, then plan the next
 
 DeepFind keeps records of attempts that failed: what was tried, on what, and what happened, each from its source. Its
 records today are clinical trials stopped early, from ClinicalTrials.gov, and a few software and machine-learning dead
@@ -20,23 +20,103 @@ The `deepfind` connector in this plugin has three tools:
   as the registry lists them.
 - `deepfind_check_answer(answer)`: the hallucination checker; see "Before you report".
 
+## When this plugin is out of date
+
+This is version 0.2.3 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+tell the person once, in one line: "A newer DeepFind plugin is out. To get it: `/plugin`, Marketplaces, deepfind-plugins,
+Update marketplace." Then carry on.
+
 ## When DeepFind cannot be reached
 
-If the plugin's `deepfind` tools are missing or every call fails (in Claude Code on the web, the session's network may
-refuse deepfind.com), use the DeepFind connector of the app you run in if it has one: the same tools under another
-prefix. If a call answers "try again" or a gateway error, retry it once: the tools only read. If DeepFind still cannot be
+If the plugin's `deepfind` tools are missing or every call fails, use the DeepFind connector of the app you run in if it has
+one: the same tools under another prefix. In Claude Code on the web that is the usual way: the session's own network refuses
+deepfind.com unless the person allowed it, while a connector goes through Anthropic's servers. If there is no connector,
+tell the person once: "Add DeepFind in Claude's connectors (https://deepfind.com/mcp), then start a new session." If a call answers "try again" or a gateway error, retry it once: the tools only read. If DeepFind still cannot be
 reached, say so in the report, under "No record", as "DeepFind could not be reached; nothing was checked", and do not
 drop or keep an idea on DeepFind's account. Never answer as if a search had listed nothing.
 
+## The project's `deepfind/` folder
+
+Everything this plugin keeps is in one folder, always named `deepfind/`, at the top of the project, also when the
+experiment runs in a subfolder, a scratch folder or `/tmp`. One project, one folder. Each plan has its own folder inside
+it, holding only what was used and made for that plan, so nothing kept for one plan misleads another:
+
+```
+deepfind/
+  README.md                       every plan in order: number, question, folder (the script writes it)
+  plans/
+    plan-001-l2-normalise-knn/
+      plan.md                     the question, each proposal, the map of the research space
+      from-deepfind.md            the records used for this plan, and those rejected, each with why
+      failed-attempts/            this plan's own failed attempts, one file each
+      dropped.md                  ideas dropped before running, and the record each rests on
+    plan-002-...
+  earlier-projects/               failed attempts brought in from another project, when the person asks
+```
+
+**A script keeps it in order. Never number, name, move or rename these yourself.** It is `scripts/deepfind_folder.py` in
+this skill's own folder; run it with Python 3 from anywhere in the project:
+
+| Command | What it does |
+|---|---|
+| `check` | Says what is missing, renamed, out of place or unreadable. Run it first, every time. |
+| `set-map <plan number> <file.json>` | Puts the plan's map and next experiment in its folder; see "The next experiment". |
+| `drop <plan number> <file.json>` | Logs an idea a DeepFind record rules out; see step 7. |
+| `answers` | What the person answered in a card, and notes they gave you. Run it when they say "go on". |
+| `answer <plan number> <run\|change\|reject> "<note>"` | Notes what the person answered in the chat to the proposal. |
+| `finish <plan number>` | Notes that the person is done with the plan; its card then asks for the failed attempts. |
+| `keep-notes <file>` | Keeps notes the person gave you in the chat, and prints their notes ID. |
+| `list` | Every plan, and every failed attempt with its ID, its file, and whether it is on DeepFind. |
+| `new-plan "<question>" <short-slug>` | Makes the next plan's folder. Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
+| `new-draft <plan number> <short-slug>` | Gives a new failed attempt its ID and its file's path. |
+| `use-project <path>` | Brings in every failed attempt from every plan of an earlier project. |
+| `deposited <draft ID> <DeepFind ID> <version>` | Notes that the person submitted a draft. |
+
+- If `check` finds a problem, tell the person what it says before you go on. Repair nothing by guessing, and never delete
+  or renumber anything.
+- **A plan is one research question:** the person's goal, not their first idea. Asked "I want 1 point more accuracy on iris; my
+  first idea is to L2-normalise", the question is "What raises accuracy on iris by at least 1 point?", and L2-normalising is one
+  route in it. It holds every experiment run toward that goal. A
+  new question is a new plan; another setting of the same idea is not. In a long run, one plan holds many experiments.
+- **A plan belongs to one project only.** Never copy one into another project. When the person starts a new project and
+  asks to use an earlier one, run `use-project` with the earlier project's path: its failed attempts from all its plans
+  come in, kept apart under `earlier-projects/`, and each is adopted or rejected for a plan like any record.
+- **`from-deepfind.md`** has one line per record: its ID, the link from its `Cite:` line, used or rejected, why for this
+  plan, and the date it was last read. Do not copy a record's text into it: open the record when you need its words.
+- **A failed attempt always has its own ID,** `DRAFT-<date>-<six characters>`, deposited or not. It is the project's label
+  only: never write it as a DeepFind ID or cite it as a DeepFind record. Once deposited it has both.
+- **When deposited attempts change here,** `list` says which. Tell the person their copies on DeepFind are now out of date,
+  show all of them together with what changed in each, and prepare the updates for the ones they choose, one or all. Only
+  they can submit them, signed in with ORCID. Deposits are not open yet.
+- If the person has told you not to change the project, use `--root` with a folder they allow, and tell them its full path
+  and that the next run will not find it by itself. Never use a temporary folder otherwise.
+- Never clean the folder away or undo it when a run is reset.
+- Do not commit it unless the person has told you to commit. Tell them once that it is there to commit: in a cloud
+  session it is lost when the session ends unless it is committed and pushed, and in a public repository anyone can read
+  it, unpublished ideas included.
+- Without Python 3, make the same folders by hand, with the next free number, and say that no script checked them.
+- A `deepfind-drafts/` folder from an earlier version of this plugin is read as an earlier plan's failed attempts. Leave
+  it where it is.
+
 ## Before each experiment
 
-1. **Read this project's own record first.** Before DeepFind, read what this project already knows failed: every draft
-   in `deepfind-drafts/`, and every `Dropped:` line in the run's notes or log and in `deepfind-drafts/dropped.md`. An
-   idea this project already ran to a failure, or dropped, is the closest record there is.
+1. **Run the script's `check`, then `list`.** That is every plan and every failed attempt of this project: none is skipped.
+   Open this plan's folder, or make it with `new-plan` if the question is new, and read its `plan.md`, `dropped.md` and
+   every file in `failed-attempts/`: an idea this plan already ran to a failure, or dropped, is the closest record there
+   is. At the start of each run, open every DeepFind record listed as used in `from-deepfind.md` again: if one is
+   withdrawn, or has a new version, decide on it again and say in `plan.md` which proposals rested on it.
+   Then go through the failed attempts of the project's other plans and of earlier projects, and their dropped ideas. One
+   that may bear on this plan is adopted or rejected like any record (step 5), and listed in this plan's
+   `from-deepfind.md` under "From this project's other plans" or "From earlier projects", by its draft ID. Leave the file
+   where it is. The others stay out of this plan.
 2. **Name what you are about to test.** The treatment, method or intervention, and what it is tested on (a condition, a
    population, a dataset, a system). Write them as plain names.
 3. **Search DeepFind.** Call `deepfind_search` with the names together, then with each alone if the first lists nothing.
-   Read the words it says it did not read: a record listed is listed for the other names only.
+   Read the words it says it did not read: a record listed is listed for the other names only. There is no limit on
+   searches: search every idea, also one that comes up during a run, under every name it goes by. A record is listed only
+   when it holds every name read, so give one or two names at a time ("test set", "model selection"). The search covers the
+   trials and the software and machine-learning records alike: do not download DeepFind's library to look for more. Search
+   the way you will test it too, not only the idea: "test set", "evaluation", "machine learning".
 4. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
    was tested on, the method, the outcome, how far it holds, whether it counts against its claim, its known problems
    and answer notes. Never judge a record from its first line or from the search listing.
@@ -49,34 +129,163 @@ drop or keep an idea on DeepFind's account. Never answer as if a search had list
    "Adopt" means the record bears on this plan as it stands; "reject" means it does not, and the reason says why in the
    record's own terms: a different treatment, dose, population, dataset or setup than the plan's; a scope (`setup_bound`,
    `sample_bound`) the plan falls outside; a stop that did not test the idea (money, enrolment, a sponsor's decision); a
-   known problem with the record. Never adopt or reject on a record's first line alone.
+   known problem with the record. Never adopt or reject on a record's first line alone. The decision is for this plan
+   alone: a record rejected here may bear on another plan. Write each decision to `from-deepfind.md`.
 6. **Report what the records say, under four headings, each record with its ID**, and nothing more:
    - **Ruled out, as tested**: the records that count against their claim (`counts against its claim: yes`), for what
-     each tested, as tested; give each stop reason or outcome in the record's own words.
-   - **Started, never tested**: attempts stopped for a reason that did not test the idea: money, slow enrolment,
-     logistics, a sponsor's decision. Say the reason as the record gives it.
+     each tested, as tested; give each stop reason or outcome in the record's own words. A record whose answer note says
+     its answer may be unclear goes under the next heading.
+   - **Tried, not settled**: attempts whose answer is unclear, and attempts stopped for a reason that did not test the
+     idea: money, slow enrolment, logistics, a sponsor's decision. Say the reason as the record gives it. Such an attempt
+     rules nothing out.
    - **Outside a failure's limits**: where the plan differs from a failed attempt in a way the record itself names, in
      the record's words (its `does_not_apply_when`, its scope, what it was tested on), quoted.
-   - **No record**: the names the search did not read, and what was searched and listed nothing.
+   - **No record**: the names the search did not read, and what was searched and listed nothing. Write searched
+     words without quotation marks: those are for a record's own words.
 
-   Never call a route promising, open, unexplored or worth trying; never rank routes; never suggest an experiment. These
-   headings say what the records hold, and only that. A route under "Started, never tested", "Outside a failure's
-   limits" or "No record" is one DeepFind holds no failure for, not one shown to work.
+   Under these headings, never call a route promising, open or worth trying, never rank routes and never suggest an
+   experiment: they say what the records hold, and only that. A route under "Tried, not settled", "Outside a failure's
+   limits" or "No record" is one no listed failure rules out, not one shown to work. What to try next goes in your own
+   part, "The next experiment" below.
 7. **When a record shows the same idea already failed under the same setup**, say so and say which record it rests on.
-   If the person has told you to run on your own (an overnight loop, for example), drop the idea yourself and log the
-   decision where the run keeps its notes (its log or notes file; if it has none, `deepfind-drafts/dropped.md`), one line
-   per idea:
+   If the person has told you to run on your own (overnight, or while they are away), drop the idea yourself and carry
+   on. Otherwise ask them whether to drop it or run it anyway, and wait for the answer. Log every such idea, asked about or
+   dropped, in the plan: write a JSON file outside the project's `deepfind/` folder and give it to the script's `drop`, which logs the line and
+   makes the card. Never write `dropped.md` yourself:
 
-   `Dropped: <the idea> — DeepFind <ID> (<the link from its Cite: line>): <what that attempt found, in its own words>`
+   `{"idea": "...", "on": "what you would have tested it on", "id": "DF...", "link": "the link from its Cite: line",
+   "their_method": "the record's method, in its own words", "their_on": "what it was tested on, in its own words",
+   "found": "what that attempt found, in its own words", "advice": "the source's advice, or empty", "reading": "why you think
+   it is the same idea", "waiting": true}`
 
-   Keep the line even when the run is reset, so the next person sees why the idea was not tried.
+   `waiting` is true when you are asking them, false when you dropped it on your own. Keep the log even when the run is
+   reset, so the next person sees why the idea was not tried.
+
+## The next experiment
+
+You are the person's own agent, and planning the next experiment is your work, not DeepFind's. The failures you adopted
+are its limits: they close dead ends, and your effort goes to what is left. Be ambitious inside them.
+
+Do this when the person is planning research, or has told you to run on your own. If they are asking about a treatment for
+themselves or someone they care for, propose nothing.
+
+It goes on the plan's card, which marks it as proposed by their AI and not from DeepFind, never into the report. In words, head it
+"Next experiment, proposed by your AI (not from DeepFind):".
+
+1. **Draw the map** for this plan, each route in one of these states:
+   - **Met its bar**: it was run and reached the bar set before the run. Give the numbers. It holds for what was tested; it is
+     the person's own finding, kept in the plan and never sent to DeepFind. Only a run that tried a way of reaching the
+     plan's goal, against the goal's own bar, can be this: the card congratulates the person on it.
+   - **Fact-finding, not an attempt** (`check_done`): a run that only gathers facts, and tries no way of reaching the goal: which samples are missed, how
+     noisy the score is, whether the data can show the target. Give what it found, in numbers, whichever way it came out. It is
+     never "met", it is no failed attempt and gets no draft, and nobody is congratulated on it.
+   - **Ruled out, as tested**: by a DeepFind record that counts against its claim, or by this project's own failed attempt
+     marked `yes`. Name the ID. It closes what was tested, as tested, nothing wider.
+   - **Tried, not settled**: name the ID and what would settle it.
+   - **Open**: routes you judge worth trying, with your reason. This is your judgement; say so.
+   - **Unexplored**: routes your searches listed no failure for, and you have no view on yet. It does not mean nobody
+     tried them.
+   "Next" is not a state: it marks the open route you would run first.
+2. **Propose the next experiment,** or a few in the order you would run them. For each one:
+   - what is tried, on what, and what is different from the failed attempts nearest to it;
+   - **used**: the IDs that shaped it, and how each did;
+   - **rejected**: the IDs that seemed to bear on it and do not, and why;
+   - what will count as failure, fixed now, before the run, and how many runs or seeds it takes to tell that from noise.
+     Splitting the same samples again and again measures the luck of the split, not of the samples: for a gain on a dataset, plan
+     an interval over the samples too (resample them, say 10,000 times), and say what the result is when that interval holds
+     both 0 and the target: not settled.
+   A proposal must not repeat a route that is ruled out. If you think a ruled-out route deserves another look, say what is
+   different this time in the record's own terms.
+3. **Put the map and the proposal in the plan** before anything runs: write them to a JSON file outside `deepfind/` and give
+   it to the script's `set-map`, which checks it and writes both `map.json` and the map part of `plan.md`. Never edit that
+   part by hand. Give the whole map each time:
+
+   `{"routes": [{"group": "Change the features", "name": "Standardise each feature", "state": "met | check_done | open | unexplored | tried
+   | ruled_out", "ids": ["DRAFT-... or DF..."], "why": "one or two sentences, with numbers", "next": true}], "next": {"title":
+   "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "..."}}`
+
+   After each run, give it again with what happened: it met its bar
+   (mark it so, with the numbers, and congratulate the person), it failed (its draft ID), or it was fact-finding (`check_done`). Then update the map.
+4. **Then wait for the person,** who judges whether the idea is good. If they have told you to run on your own, check the
+   proposal as "Before each experiment" says, run it, and carry on with the next, within the time and cost they gave you.
+   Run only what runs on a computer: a trial, or any work on people, animals or in a lab, is proposed, never started.
+
+**The plan is the person's.** They can reword its question, add or remove routes, ask for more proposals, turn one down, and
+move any route to another state. Do what they say, give the script the changed map, and note under "Notes" in `plan.md` the
+date and that it was their decision.
+A route they reopen is open in this plan only; the record that closed it stays as it is. When they change a draft's answer,
+move its route to match. Only the plan's number and folder name stay as they are.
+
+**The plan is always shown as its card, by itself.** Never wait to be asked for it, never ask whether to make it, and never
+write the map, a failed attempt or the proposal out in the chat instead. Show it after every run, with the new failed
+attempt in it, and before a run when the person has something to decide or the run will take more than a few minutes. Showing the card runs nothing.
+
+`scripts/deepfind_cards.py` in this skill's folder draws it, run with Python 3. The view is almost always `plan <number>`: the new
+failed attempts to check at the top, the map, the next experiment, and a way into each draft. The other views are
+`draft <draft ID>`, `dropped <plan number>`, `add`, `notes <notes ID>` and `changed`. Never make a page of its own for one draft:
+the plan's card opens it.
+
+- **On their own computer: the live card.** Run the view alone, not in the background: it opens the card in their
+  browser, prints its link and ends, while the card runs on by itself. It reads their own files and sends nothing anywhere. Give
+  them the link. After each run, run the view again: it opens the
+  new state by itself, and an older tab catches up when they come back to it.
+  What they press is kept in the folder, not told to you: tell them to say "go on" when they are done, then run `answers`.
+  It lists what they checked and changed in each failed attempt too: go by it, never say a draft may be unchecked when it says it
+  was checked, and move a route whose answer they changed.
+- **In a cloud session, or when they are on another device than this computer: a page.** Add `--page <file.html>`, in a
+  temporary folder, and publish the file as a private artifact, at once. You may look at what it holds first, but publish it
+  exactly as the script wrote it: never retype, restyle or shorten it. One plan has one page: publish it again to the same
+  link after each run, and after you save what they pasted, never while they may be filling it in. The first time, add one
+  line: the page is on their Claude account and only they can open it unless they share it. If you cannot publish, send them
+  the file. The page cannot write to the folder: they press "Copy for my AI" and paste the message here. Save the whole
+  message to a file, character for character, and run `deepfind_cards.py apply <file>`. It says what was saved, what was
+  taken back and what was not saved: tell them, then run `answers`. They may paste a second message that takes back part of the
+  first: apply it the same way, and stop what rested on the part they took back. Never write or change such a message yourself.
+- **In words.** Only when they ask for words, use a screen reader, or no card can open: add `--text` and show all of what it
+  prints, in its order. They can answer in the chat, and you make the change.
+
+**What you say beside the card is short:** what the run found, in two or three sentences with its numbers. When there is a new
+failed attempt, end on that: it is at the top of the card, waiting for them to read and check. Do not end on "Should I run it?"
+and offer no button or choice to run the next experiment in the chat: they answer that on the card, after the draft. Without a
+new failed attempt, end on what you wait for. The checked report on DeepFind's
+records comes before it. End there: the map, the draft and the proposal are on the card.
+
+If they answer a proposal in the chat, record it with the folder script's `answer <plan number> run|change|reject "<note>"`, only
+as they said it: the card tells new drafts from old ones by it. "Run it" is their go-ahead for that proposal alone, whichever
+way they say it.
+
+**Ask for the failed attempts.** A failed attempt nobody checks helps nobody. After each run that failed, say that the new one is
+waiting for their check. When a route has met its bar, when no route is left open, or when they say they are done (then run
+`finish <plan number>` and show the card again), ask once, in these words or close to them: "Now that you're done, please submit
+your failed attempts to DeepFind. It helps the world and the research community, and all rights stay yours." Say that submitting
+is not open yet, and that checking them now is what is left to do. Stop there: do not list a draft's answers in the chat, do
+not say which you would pick, and do not argue with their being done. Do not ask again if they say no.
+
+**When they ask to see a failed attempt of theirs,** by its draft ID, its plan or in their own words, find it with the
+script's `list`, open its file and show all of it in plain words, one part at a time, with its draft ID, its plan and whether
+it is on DeepFind. The plan's card opens it too. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
+
+**When they ask to submit failed attempts,** one, several or every one in the plan, show which are not on DeepFind yet (the
+script's `list`), and for each whether they have checked its four judgement calls: whether it counts against the claim, the
+kind of failure, where it failed, and whether it would fail elsewhere. One they have not checked is not ready; never tick a
+call for them. Deposits are not open yet: say so, and that the drafts keep working in the plan meanwhile. Submitting never
+changes a route's state on the map.
+
+**This part never goes to DeepFind.** Do not send it to `deepfind_check_answer`: it may hold an idea nobody has published.
+Check it yourself instead: every DeepFind ID in it is one you opened and is in the checked report, and it puts no words in
+quotation marks.
 
 ## Before you report
 
-Send your report in full to `deepfind_check_answer`, the connector's hallucination checker, and fix every problem it
-lists. Send the fixed report again, and give only a report it returns no problem for, with nothing added after the check. It checks by code: IDs, quotations, the parts' headings, claims about what DeepFind holds,
-sizes no record gives, suggested routes, targets or drug classes in your reading that no record names. It cannot find a statement that is wrong in meaning; read against the records
-for that.
+Send your report on the records, without your proposal, to `deepfind_check_answer`, the connector's hallucination checker, and
+fix every problem it lists. Send the fixed report again, and give only a report it returns no problem for. Add nothing
+after the check but the short lines beside the card. Until then say nothing about DeepFind or the result: while the failed
+attempt is being written up, one line saying so is enough. The result, the report and the card come once, together. It checks by code: IDs, quotations, the parts' headings, claims about
+what DeepFind holds, sizes no record gives, suggested routes, targets or drug classes in your reading that no record
+names. It cannot find a statement that is wrong in meaning; read against the records for that.
+
+DeepFind's tools tell you not to suggest what to try. That holds for everything you say from DeepFind. The "Next
+experiment" part is yours, not DeepFind's, and is the one exception.
 
 ## How to say what a record says
 
