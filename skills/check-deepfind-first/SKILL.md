@@ -10,7 +10,7 @@ records today are clinical trials stopped early, from ClinicalTrials.gov, and a 
 ends logged by their authors in the Null Registry. A search that lists nothing says nothing about whether an idea was
 tried, works or is safe.
 
-The `deepfind` connector in this plugin has three tools:
+The `deepfind` connector in this plugin has four tools:
 
 - `deepfind_search(names)`: give the names in question (a treatment, a condition, or for another field the approach's own
   words: "sorafenib breast cancer", "ancrod acute ischemic stroke", "SQLite NFS"). It finds the names DeepFind holds in
@@ -18,11 +18,12 @@ The `deepfind` connector in this plugin has three tools:
   matched: as the treatment tested, as one given beside it, as a condition, or as a tag.
 - `deepfind_get_record(id)`: one record in full, with any known problem DeepFind lists for it and, for a trial, its arms
   as the registry lists them.
+- `deepfind_read_field(field)`: every record in one field in one read, a line each. Fields so far: `alzheimers-disease`.
 - `deepfind_check_answer(answer)`: the hallucination checker; see "Before you report".
 
 ## When this plugin is out of date
 
-This is version 0.2.3 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.4 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line: "A newer DeepFind plugin is out. To get it: `/plugin`, Marketplaces, deepfind-plugins,
 Update marketplace." Then carry on.
 
@@ -111,7 +112,10 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
    where it is. The others stay out of this plan.
 2. **Name what you are about to test.** The treatment, method or intervention, and what it is tested on (a condition, a
    population, a dataset, a system). Write them as plain names.
-3. **Search DeepFind.** Call `deepfind_search` with the names together, then with each alone if the first lists nothing.
+3. **Search DeepFind.** For a plan on Alzheimer's disease, first call `deepfind_read_field("alzheimers-disease")`, once at the
+   start of the run: read the whole list, pick out the drugs you know to be of the type or target you plan to test (which drugs
+   those are is your knowledge, not DeepFind's), and open their records. Call it again only in a new session. For any other
+   field, and for a name the list does not show, call `deepfind_search` with the names together, then with each alone if the first lists nothing.
    Read the words it says it did not read: a record listed is listed for the other names only. There is no limit on
    searches: search every idea, also one that comes up during a run, under every name it goes by. A record is listed only
    when it holds every name read, so give one or two names at a time ("test set", "model selection"). The search covers the

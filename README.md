@@ -13,6 +13,7 @@ project or on DeepFind.
 |---|---|
 | `deepfind_search` | Lists the records for the names in a question: a treatment, a condition, or an approach's own words. |
 | `deepfind_get_record` | Opens one record in full, with its known problems. |
+| `deepfind_read_field` | Every record in one field in one read, a line each. So far: Alzheimer's disease. |
 | `deepfind_check_answer` | The hallucination checker. Checks a report's IDs, quotations and claims against the records, by code. |
 
 ## Three skills and one agent
