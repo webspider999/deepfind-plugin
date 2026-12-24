@@ -6,7 +6,7 @@ description: Use before running an experiment, a training run, a trial or any at
 # Check before you try something, then plan the next
 
 DeepFind keeps records of attempts that failed: what was tried, on what, and what happened, each from its source. Its
-records today are clinical trials stopped early, from ClinicalTrials.gov, and a few software and machine-learning dead
+records today are clinical trials from ClinicalTrials.gov, stopped early or run to a result, and a few software and machine-learning dead
 ends logged by their authors in the Null Registry. A search that lists nothing says nothing about whether an idea was
 tried, works or is safe.
 
