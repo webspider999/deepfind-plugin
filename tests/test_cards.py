@@ -162,3 +162,22 @@ def test_a_new_wording_is_not_a_change_by_hand(F, tmp_path, monkeypatch):
     look = {**ROUTE, "state": "check_done", "why": "5 of 150 are missed."}
     monkeypatch.setitem(ff.STATES, "check_done", "Check done (not a gain)"); give(F, tmp_path, {"routes": [look], "next": None}); monkeypatch.undo()
     assert F.check() == []; f = F.plan(1) / "plan.md"; f.write_text(f.read_text().replace("5 of 150", "9 of 150")); assert "changed by hand" in F.check()[0]
+
+
+def test_a_persons_note_keeps_its_own_full_stop_and_gets_no_second():
+    """24 Dec 2026: a "Change it" note ending in a full stop read "...run 1.. Tell your AI to go on." The card's own code, run"""
+    import re, shutil, subprocess
+    page = (ROOT / "skills/check-deepfind-first/scripts/cards/cards.html").read_text(encoding="utf-8")
+    stop = re.search(r"^const stop=.*$", page, re.M).group()
+    line = re.search(r"if\(A\)say\(st,(.*?)\+TELL\.trim\(\)\)", page).group(1)
+    if not shutil.which("node"):
+        import pytest
+        pytest.skip("no node here")
+    for note, want in (("Keep the seed of run 1.", "Keep the seed of run 1. "), ("Use 10 folds", "Use 10 folds. "), ("Why 5?", "Why 5? "),
+                       ('Call it "run 1."', 'Call it "run 1." '), ("Wait\u2026", "Wait\u2026 "), ("Two folds. ", "Two folds. ")):
+        js = f"{stop}\nconst said={{change:'Change it',run:'Run it'}};let A={{choice:'change',note:{__import__('json').dumps(note)}}};console.log(JSON.stringify({line}))"
+        out = __import__("json").loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        assert out == "You said: change it: " + want, out
+    js = f"{stop}\nconst said={{run:'Run it'}};let A={{choice:'run',note:''}};console.log(JSON.stringify({line}))"
+    assert __import__("json").loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == \
+        "You said: run it. Press it again to take it back. "

@@ -13,6 +13,7 @@ project or on DeepFind.
 |---|---|
 | `deepfind_search` | Lists the records for the names in a question: a treatment, a condition, or an approach's own words. |
 | `deepfind_get_record` | Opens one record in full, with its known problems. |
+| `deepfind_read_field` | Every record in one field in one read, a line each. So far: Alzheimer's disease. |
 | `deepfind_check_answer` | The hallucination checker. Checks a report's IDs, quotations and claims against the records, by code. |
 
 ## Three skills and one agent
@@ -61,7 +62,7 @@ The cards are built to WCAG 2.2 AA: they work with a keyboard alone, at 400% zoo
 
 ## What DeepFind holds
 
-Clinical trials that stopped early, from ClinicalTrials.gov, and a few software and machine-learning dead ends from the
+Clinical trials from ClinicalTrials.gov, stopped early or run to a result, and a few software and machine-learning dead ends from the
 Null Registry. [Browse the library](https://deepfind.com/r). A search that lists nothing says nothing about whether an
 idea was tried. DeepFind does not take deposits from outside yet: drafts stay in your project.
 

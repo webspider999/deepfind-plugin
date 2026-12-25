@@ -55,6 +55,7 @@ const QS=[['claim','What did you expect to work?','For example: smoothing the la
 const load=async()=>{if(FILE){rebuild();return}const r=await fetch('state');if(!r.ok)throw Error(await r.text());D=await r.json()};
 const post=async b=>{let r;try{r=await fetch('do',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}catch{throw Error('Not saved: the card is closed. Ask your AI to open it again.')}if(!r.ok)throw Error(await r.text());return r.json()};
 // a page that cannot write to the folder keeps what the person did, and turns it into one message for their AI
+const stop=t=>/[.!?\u2026]["'\u2019\u201d)]*$/.test((t||'').trim())?'':'.';
 const HERE=FILE?'in your project':'on your computer',TELL=FILE?' Send it to your AI with the button below.':' Tell your AI to go on.',jobs=[];
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,'0')).join(''),copy=x=>JSON.parse(JSON.stringify(x));
 const said={run:'Run it',change:'Change it',reject:'Not this one',clear:'no answer'};
@@ -136,7 +137,7 @@ plan(a){const n=+a,p=plan(n);if(!p)throw Error('There is no plan '+no(n)+'.');co
  else o.push(P('Your AI has not drawn this plan’s map yet.'));
  if(met.length)o.push(P('A route that met its bar did so in this test, against the bar set before the run. It is your finding: DeepFind takes only failed attempts, so it is never sent there.'));
  if(x){const row=(k,...v)=>el('div',{},el('dt',{textContent:k}),el('dd',{},...v)),ids=l=>l.map(z=>el('p',{},link(z.id),': '+z.why)),st=status(),note=el('textarea',{rows:2,hidden:true,placeholder:'What should change?','aria-label':'What should change?'});
-  const A=p.map.answer,is=c=>!!A&&A.choice===c;if(A)say(st,'You said: '+said[A.choice].toLowerCase()+(A.note?': '+A.note:'')+'. '+(A.choice==='change'?'':'Press it again to take it back. ')+TELL.trim());
+  const A=p.map.answer,is=c=>!!A&&A.choice===c;if(A)say(st,'You said: '+said[A.choice].toLowerCase()+(A.note?': '+A.note.trim():'')+stop(A.note)+' '+(A.choice==='change'?'':'Press it again to take it back. ')+TELL.trim());
   const give=c=>async()=>{if(c==='change'&&note.hidden){note.hidden=false;note.value=is('change')?A.note:'';cb.textContent='Save this change';note.focus();return}try{await send({do:'answer',plan:n,title:x.title,choice:c!=='change'&&is(c)?'clear':c,note:c==='change'?note.value:''});await load();draw()}catch(e){say(st,e.message,true)}};
   const cb=btn('Change it',is('change')?'on':'',give('change'),{'aria-pressed':is('change')}),answers=p.finished?P('You said you are done with this plan. Reopen it to answer this.','m'):C('row',btn('Run it',is('run')?'on':A?'':'main',give('run'),{'aria-pressed':is('run')}),cb,btn('Not this one',is('reject')?'on':'',give('reject'),{'aria-pressed':is('reject')}));
   o.push(C('col c14',el('h2',{textContent:'Next: '+x.title}),el('dl',{className:'prop'},row('What it does',P(x.what)),x.used.length?row('Records used',...ids(x.used)):null,x.rejected.length?row('Rejected',...ids(x.rejected)):null,row('Fails if',P(x.fails_if))),note,answers,p.finished?null:st))}
