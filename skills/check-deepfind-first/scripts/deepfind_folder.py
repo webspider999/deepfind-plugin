@@ -4,6 +4,7 @@
     deepfind_folder.py new-plan "<question>" <short-slug>     make the next plan's folder; prints its path
     deepfind_folder.py new-draft <plan number> <short-slug>   prints the file path for a new failed attempt
     deepfind_folder.py set-map <plan number> <file.json>      put the plan's map and next experiment in its folder
+    deepfind_folder.py records <plan number> <file.json>      note the records used and rejected for the plan in from-deepfind.md
     deepfind_folder.py drop <plan number> <file.json>         log an idea that a DeepFind record rules out
     deepfind_folder.py answer <plan number> <run|change|reject> [note]   what the person answered in the chat
     deepfind_folder.py finish <plan number>                   the person is done with this plan
@@ -44,6 +45,7 @@ FILES = {
 DF = re.compile(r"^DF(?!9)\d{12}$")
 STATES = {"met": "Met its bar", "check_done": "Fact-finding, not an attempt", "open": "Open (your AI's judgement)", "unexplored": "Unexplored", "tried": "Tried, not settled",
           "ruled_out": "Ruled out, as tested"}
+KNOWN = {"reported": "Already reported by others", "not_found": "No earlier report found in a quick search", "not_checked": "Not checked against published work"}
 MARK = re.compile(r"<!-- map: .*?-->\n.*?<!-- end of map -->", re.S)
 CALLS = {"counts_against_claim": ("yes", "unclear", "no"),
          "failure_type": ("null_result", "opposite_result", "failed_replication", "failed_reproduction", "stopped_early", "method_dead_end", "abandoned"),
@@ -53,6 +55,12 @@ CALLS = {"counts_against_claim": ("yes", "unclear", "no"),
 
 class Problem(Exception):
     pass
+
+
+def known_words(r):
+    """what a met route's line says about earlier work; a map from before 0.2.6 says nothing, so it was not checked"""
+    if r["state"] != "met" or "known" not in r: return ""
+    k = r["known"]; return f" {KNOWN[k['status']]}: {k['note']}" + (f" ({k['link']})" if k["link"] else "")
 
 
 def now():
@@ -277,6 +285,8 @@ class Folder:
         mine = {i: f for i, f, _ in self.drafts()}
         if not isinstance(given, list): raise Problem(f"{where}: ids must be a list")
         for i in given:
+            if isinstance(i, str) and i not in mine and any(i in self.marks(n)["written"] for n, _ in self.plans()):
+                raise Problem(f"{where}: {i} has its ID, but its file is not written yet. Start the failure-curator with the path new-draft gave, wait until it has written the draft, then run set-map again")
             if not isinstance(i, str) or not (DF.match(i) or i in mine): raise Problem(f"{where}: {i} is neither a failed attempt of this project nor an issued DeepFind ID")
         return mine
 
@@ -284,12 +294,45 @@ class Folder:
         f = d / "map.json"
         return load(f) if f.exists() else {"routes": [], "next": None, "answer": None}
 
+    @staticmethod
+    def known(k, w):
+        """whether others already reported what a met route found: said before anyone is congratulated on it (26 Dec 2026)"""
+        if not isinstance(k, dict) or set(k) - {"status", "note", "link"} or k.get("status") not in KNOWN:
+            raise Problem(f"{w}: it met its bar, so say whether that is already published: known is {{status, note, link}}, and status is one of {', '.join(KNOWN)}")
+        r = {"status": k["status"], "note": text(k, "note", f"{w}, known", most=400), "link": text(k, "link", f"{w}, known", need=k["status"] == "reported", most=300)}
+        if r["link"] and not re.fullmatch(r"https://[^\s\"'<>]+", r["link"]): raise Problem(f"{w}, known: the link is an https address")
+        return r
+
+    def records(self, number, path):
+        """notes in from-deepfind.md which records this plan used or rejected; a record noted before gets its line replaced"""
+        rows = load(Path(path)).get("records"); d = self.plan(number); f = d / "from-deepfind.md"; mine = {i: w for i, _, w in self.drafts()}; new = []
+        if not isinstance(rows, list) or not rows: raise Problem('give {"records": [{id, link, decision, why}, ...]}')
+        for k, x in enumerate(rows, 1):
+            w = f"record {k}"
+            if not isinstance(x, dict) or set(x) - {"id", "link", "decision", "why"}: raise Problem(f"{w}: only id, link, decision and why")
+            i, by = text(x, "id", w), x.get("decision")
+            if by not in ("used", "rejected"): raise Problem(f"{w}: decision is used or rejected")
+            if DF.match(i):
+                if not re.fullmatch(rf"https://deepfind\.com/r/{i}(/v\d+)?", text(x, "link", w)): raise Problem(f"{w}: the link is the one in the record's Cite: line")
+                part = "## Used" if by == "used" else "## Rejected"
+            elif i in mine: part = "## From this project's other plans" if mine[i].startswith("plan ") else "## From earlier projects"
+            else: raise Problem(f"{w}: {i} is neither a failed attempt of this project nor an issued DeepFind ID")
+            new.append((part, i, f"- {i}, {x.get('link') or mine.get(i)}, {by}: {text(x, 'why', w, most=600)} (read {dt.date.today():%Y-%m-%d})"))
+        with only_one(self.top):
+            t = f.read_text(encoding="utf-8")
+            for part, i, line in new:
+                t = re.sub(rf"(?m)^- {i}\b.*\n?", "", t)
+                if part not in t: t = t.rstrip("\n") + f"\n\n{part}\n"
+                a, b = t.split(part, 1); head, sep, rest = b.partition("\n## "); t = a + part + "\n\n" + "\n".join([z for z in head.split("\n") if z.strip()] + [line]) + "\n" + ("\n## " + rest if sep else "")
+            tmp = f.with_name("." + f.name + ".new"); tmp.write_text(t, encoding="utf-8"); os.replace(tmp, f)
+        return f
+
     def set_map(self, number, path):
         new = load(Path(path)); d = self.plan(number); routes = []; nexts = 0
         if set(new) - {"routes", "next"} or not isinstance(new.get("routes"), list) or not new["routes"]: raise Problem("the map needs routes (a list) and next (the proposal, or null), and nothing else")
         for k, x in enumerate(new["routes"], 1):
             w = f"route {k}"
-            if not isinstance(x, dict) or set(x) - {"group", "name", "state", "ids", "why", "next"}: raise Problem(f"{w}: only group, name, state, ids, why and next")
+            if not isinstance(x, dict) or set(x) - {"group", "name", "state", "ids", "why", "next", "known"}: raise Problem(f"{w}: only group, name, state, ids, why, next and known")
             y = {"group": text(x, "group", w, most=120), "name": text(x, "name", w, most=200), "state": x.get("state"), "ids": x.get("ids", []), "why": text(x, "why", w, most=600), "next": x.get("next", False)}
             if y["state"] not in STATES: raise Problem(f"{w}: state is one of {', '.join(STATES)}")
             mine = self.ids(y["ids"], w)
@@ -298,6 +341,8 @@ class Folder:
                 for i in y["ids"]:
                     if i in mine and load(mine[i]).get("counts_against_claim") != "yes": raise Problem(f"{w}: {i} does not count against its claim, so it cannot rule a route out")
             if y["state"] in ("met", "check_done") and not re.search(r"\d", y["why"]): raise Problem(f"{w}: say the numbers " + ("that met the bar" if y["state"] == "met" else "the run found"))
+            if y["state"] == "met": y["known"] = self.known(x.get("known"), w)
+            elif "known" in x: raise Problem(f"{w}: known is only for a route that met its bar")
             if y["next"] is not False:
                 if y["next"] is not True or y["state"] not in ("open", "unexplored", "tried"): raise Problem(f"{w}: next is true or false, and never on a route that is ruled out, met its bar or is fact-finding already done")
                 nexts += 1
@@ -329,7 +374,7 @@ class Folder:
         o = ["<!-- map: the script writes this part from map.json -->", "## Map", ""]
         for s, name in STATES.items():
             rs = [x for x in m["routes"] if x["state"] == s]
-            if rs: o += [f"### {name}", ""] + [f"- {x['group']}: {x['name']}{' (next)' if x['next'] else ''}{' [' + ', '.join(x['ids']) + ']' if x['ids'] else ''}. {x['why']}" for x in rs] + [""]
+            if rs: o += [f"### {name}", ""] + [f"- {x['group']}: {x['name']}{' (next)' if x['next'] else ''}{' [' + ', '.join(x['ids']) + ']' if x['ids'] else ''}. {x['why']}{known_words(x)}" for x in rs] + [""]
         if not m["routes"]: o += ["No routes yet."]
         p = m["next"]
         if p:
@@ -495,7 +540,7 @@ def main(argv):
         k = argv.index("--root"); root = argv[k + 1]; argv = argv[:k] + argv[k + 2:]
     if not argv: raise Problem(__doc__)
     F = Folder(find_root(root)); cmd, a = argv[0], argv[1:]
-    want = {"new-plan": 2, "new-draft": 2, "set-map": 2, "drop": 2, "found": 2, "keep-notes": 1, "finish": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
+    want = {"new-plan": 2, "new-draft": 2, "set-map": 2, "records": 2, "drop": 2, "found": 2, "keep-notes": 1, "finish": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
     if cmd == "answer" and len(a) in (2, 3) and a[0].isdigit():
         n = int(a[0]); p = F.read_map(F.plan(n))["next"]
         if not p: raise Problem("this plan has no proposal to answer")
@@ -505,10 +550,10 @@ def main(argv):
     elif cmd == "new-draft":
         if not a[0].isdigit(): raise Problem("give the plan's number")
         with only_one(F.top): i, f = F.new_draft(int(a[0]), a[1])
-        print(f"{i}\n{f}")
-    elif cmd in ("set-map", "drop"):
+        print(f"{i}\n{f}\nNext: the failure-curator writes this file. Only then can set-map use this ID.")
+    elif cmd in ("set-map", "drop", "records"):
         if not a[0].isdigit(): raise Problem("give the plan's number")
-        print((F.set_map if cmd == "set-map" else F.drop)(int(a[0]), a[1]))
+        print({"set-map": F.set_map, "drop": F.drop, "records": F.records}[cmd](int(a[0]), a[1]))
     elif cmd == "found": F.found(*a); print("Ready for the person to check.")
     elif cmd == "finish":
         if not a[0].isdigit(): raise Problem("give the plan's number")

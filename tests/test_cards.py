@@ -181,3 +181,37 @@ def test_a_persons_note_keeps_its_own_full_stop_and_gets_no_second():
     js = f"{stop}\nconst said={{run:'Run it'}};let A={{choice:'run',note:''}};console.log(JSON.stringify({line}))"
     assert __import__("json").loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == \
         "You said: run it. Press it again to take it back. "
+
+
+# --- 26 Dec 2026: the spinal fluid run on Web's Mac (0.2.5) and what it reported
+MET = {**ROUTE, "state": "met", "why": "Gain 0.060 (0.025 to 0.094)."}
+REP = {"status": "reported", "note": "The paper behind the data already reports it.", "link": "https://doi.org/10.1371/journal.pone.0018850"}
+
+def test_a_route_that_met_its_bar_says_whether_that_is_already_known(F, tmp_path):
+    """Web saw "Congrats!" and asked if it was a new discovery; a 2011 paper had reported it, and the card never said so"""
+    for bad, says in ((None, "already published"), ({"status": "new", "note": "x"}, "already published"), ({**REP, "link": ""}, "link is missing"), ({**REP, "link": "javascript:x"}, "https address"), ({**REP, "note": ""}, "note is missing")):
+        with pytest.raises(ff.Problem, match=says): give(F, tmp_path, {"routes": [{**MET, **({"known": bad} if bad else {})}], "next": None})
+    with pytest.raises(ff.Problem, match="only for a route that met"): give(F, tmp_path, {"routes": [{**ROUTE, "known": REP}], "next": None})
+    give(F, tmp_path, {"routes": [{**MET, "known": REP}], "next": None}); w = dc.Cards(F.top.parent).words("plan/1")
+    assert "Already reported by others" in w and "not a new finding" in w and REP["link"] in w and REP["link"] in (F.plan(1) / "plan.md").read_text() and F.check() == []
+
+def test_a_met_route_from_an_older_map_says_it_was_not_checked(F, tmp_path):
+    d = F.plan(1); F._put_map(d, {"routes": [{**MET, "next": False}], "next": None, "answer": None}); assert F.check() == []
+    w = dc.Cards(F.top.parent).words("plan/1"); assert "Not checked against published work" in w and "not a new finding" not in w
+
+def test_no_card_asks_for_a_submission_that_is_not_open(F, tmp_path):
+    i, f = F.new_draft(1, "a"); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": None})
+    C = dc.Cards(F.top.parent); assert dc.OPEN is False; C.finish({"plan": 1}); w = C.words("plan/1")
+    assert "please submit" not in w.lower() and "please check your failed attempts" in w and "not open yet" in w and "result not settled" in w
+    t = (S / "cards/cards.html").read_text(); assert "const OPEN=false" in t and "It is your finding" not in t
+    assert "please submit" not in (ROOT / "skills/check-deepfind-first/SKILL.md").read_text().lower()
+
+def test_each_plans_page_has_its_own_name_and_says_how_to_publish_it(F, tmp_path, capsys):
+    out = tmp_path / "c.html"; assert dc.main(["plan", "1", "--page", str(out), "--root", str(F.top.parent)]) == 0
+    said = capsys.readouterr().out; assert "<title>DeepFind plan 001: Q?</title>" in out.read_text() and "DeepFind plan 001: Q?" in said and "do not read it" not in said and "temporary folder" in said
+    assert "if(!FILE)document.title" in (S / "cards/cards.html").read_text()
+    old = ff.tempfile.gettempdir; dc.tempfile.gettempdir = lambda: str(tmp_path / "elsewhere")      # outside a temporary folder it must stop there too
+    try: assert dc.main(["plan", "1", "--page", str(out), "--root", str(F.top.parent)]) == 0
+    finally: dc.tempfile.gettempdir = old
+    said = capsys.readouterr().out; assert "temporary folder" not in said and "open in the browser" not in said
+    F.new_plan("<b>" + "long " * 40, "l"); t = dc.page("plan/2", "page", None, dc.title(F, "plan/2")).decode(); assert "&lt;b&gt;long" in t and "<title><b>" not in t and len(dc.title(F, "plan/2")) < 90

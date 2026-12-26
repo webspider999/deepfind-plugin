@@ -23,6 +23,7 @@ import base64
 import datetime as dt
 import hashlib
 import hmac
+import html
 import json
 import os
 import re
@@ -42,6 +43,7 @@ import deepfind_folder as ff  # noqa: E402
 from deepfind_folder import CALLS, Problem  # noqa: E402
 
 IDLE = 30 * 60
+OPEN = False         # submitting to DeepFind. While it is closed, no card asks for it (26 Dec 2026); cards.html has the same switch
 TEXTS = ("summary", "claim", "tested_on", "method", "outcome", "reproducibility")
 TAIL = re.compile(r"\s*\n?Failure layer: *(\w+)\.?\s*Reproducibility: *(.*)\Z", re.S)
 FIELDS = ("Biology", "Chemistry", "Computer Science", "Economics", "Engineering", "Environmental Science", "Materials Science", "Mathematics",
@@ -309,12 +311,15 @@ class Cards:
         where = lambda d: "only here, not on DeepFind" if not d["deposit"] else f"on DeepFind as {d['deposit']['id']}, version {d['deposit']['version']}" + (", changed here since" if d["deposit"]["changed"] else "")
         if v == "plan":
             p = plan(int(a)); R = p["map"]["routes"]; x = p["map"]["next"]; o += [f"# Plan {p['n']:03d}: {p['question']}", ""]; met = [r for r in R if r["state"] == "met"]
-            if met: o += [f"Congrats! {len(met)} of {len(R)} routes met the bar set before the run.", ""]
+            if met:
+                o += [f"Congrats! {len(met)} of {len(R)} routes met the bar set before the run.", ""]
+                o += [f"- {r['name']}: {ff.KNOWN[k['status']]}. {k['note']}{' ' + k['link'] if k['link'] else ''}{' So this agrees with earlier work; it is not a new finding.' if k['status'] == 'reported' else ''}" for r in met for k in [r.get("known") or {"status": "not_checked", "note": "It may already be known.", "link": ""}]] + [""]
             D = sorted(((i, d) for i, d in s["drafts"].items() if not d["deposit"]), key=lambda z: z[1]["written"], reverse=True); D.sort(key=lambda z: not z[1]["new"])
             if D:
-                o += ["## " + ("Now that you're done, please submit your failed attempts to DeepFind" if p["done"] or met else "Check your failed attempts and submit them to DeepFind"), "",
-                      "It helps the world and the research community: nobody has to repeat them. All rights stay yours. Submitting is not open yet; checking is.", ""]
-                o += [f"- {'NEW, just written: ' if d['new'] else ''}{i}: {d['values']['summary']} ({len(d['ticks'])} of 4 judgement calls checked by you)" for i, d in D] + [""]
+                o += ["## " + (("Now that you're done, please submit your failed attempts to DeepFind" if p["done"] or met else "Check your failed attempts and submit them to DeepFind") if OPEN else
+                                ("Now that you're done, please check your failed attempts" if p["done"] else "Please check your failed attempts")), "",
+                      "It helps the world and the research community: nobody has to repeat them. All rights stay yours." + ("" if OPEN else " Submitting to DeepFind is not open yet. Checked, they are ready for when it is."), ""]
+                o += [f"- {'NEW, just written: ' if d['new'] else ''}{i}: {d['values']['summary']} ({RESULT.get(d['values']['counts_against_claim'], 'its answer is not filled in')}; {len(d['ticks'])} of 4 judgement calls checked by you)" for i, d in D] + [""]
             for g in dict.fromkeys(r["group"] for r in R):
                 o += [f"## {g}", ""] + [f"- {r['name']}: {STATE_WORDS[r['state']]}{' (next)' if r['next'] else ''}. {r['why']}" + (f" [{', '.join(r['ids'])}]" if r["ids"] else "") for r in R if r["group"] == g] + [""]
             if not R: o += ["Your AI has not drawn this plan's map yet.", ""]
@@ -346,6 +351,7 @@ class Cards:
         return "\n".join(o).rstrip() + "\n"
 
 
+RESULT = {"yes": "counts against the claim", "unclear": "result not settled", "no": "does not count against the claim"}
 STATE_WORDS = {"met": "met its bar", "check_done": "fact-finding, not an attempt", "open": "open", "unexplored": "unexplored", "tried": "tried, not settled", "ruled_out": "ruled out, as tested"}
 CALL_WORDS = {"counts_against_claim": ("Does it count against the claim?", {"yes": "Yes", "unclear": "Unclear", "no": "No"}),
               "failure_type": ("What kind of failure?", {"null_result": "No effect found", "opposite_result": "The opposite effect", "failed_replication": "Did not replicate", "failed_reproduction": "Did not reproduce", "stopped_early": "Stopped early", "method_dead_end": "Method dead end", "abandoned": "Dropped before a real test"}),
@@ -355,11 +361,20 @@ FIELD_WORDS = {"summary": "the one-line summary", "claim": "the claim", "tested_
                **{k: v[0].rstrip("?").lower() for k, v in CALL_WORDS.items()}}
 
 
-def page(start, nonce, data=None):
+def title(F, start):
+    """a name that tells one plan's page from another's (26 Dec 2026: every page was called DeepFind)"""
+    v, _, a = start.partition("/")
+    if v in ("plan", "dropped"):
+        q = ff.load(F.plan(int(a)) / "plan.json")["question"]; q = q if len(q) <= 60 else q[:59].rsplit(" ", 1)[0].rstrip(" ,;:(") + "…"
+        return f"DeepFind plan {int(a):03d}: {q}" if v == "plan" else f"DeepFind plan {int(a):03d}: ideas dropped"
+    return {"draft": f"DeepFind failed attempt {a}", "add": "DeepFind: add a failed attempt", "notes": f"DeepFind: from notes {a}", "changed": "DeepFind: changed attempts"}[v]
+
+
+def page(start, nonce, data=None, name="DeepFind"):
     t = (HERE / "cards" / "cards.html").read_text(encoding="utf-8"); font = base64.b64encode((HERE / "cards" / "DeepFindSans.woff2").read_bytes()).decode()
-    parts = {"NONCE": nonce, "FONT": font, "START": json.dumps(start).replace("<", "\\u003c"),
+    parts = {"TITLE": html.escape(name), "NONCE": nonce, "FONT": font, "START": json.dumps(start).replace("<", "\\u003c"),
              "PAGE": json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")}
-    return re.sub(r"\{\{(NONCE|FONT|START|PAGE)\}\}", lambda m: parts[m[1]], t).encode()
+    return re.sub(r"\{\{(TITLE|NONCE|FONT|START|PAGE)\}\}", lambda m: parts[m[1]], t).encode()
 
 
 def serve(root, start):
@@ -452,8 +467,10 @@ def main(argv):
     if words: print(Cards(F.top.parent).words(start), end=""); return 0
     if out:
         if F.top in out.parents: raise Problem("write the page outside the deepfind/ folder")
-        out.write_bytes(page(start, "page", Cards(F.top.parent).for_page(start)))
-        print(f"{out}\nIt holds only this view, unpublished work included: keep its link private. Publish or send the file as it is; do not read it in or rewrite it."); return 0
+        out.write_bytes(page(start, "page", Cards(F.top.parent).for_page(start), title(F, start)))
+        print(f"{out}\nIt holds only this view, unpublished work included: keep its link private. Read it first if the tool you publish with asks you to, then publish or send it exactly as it is: never rewrite it.\nTitle for the page: {title(F, start)}")
+        if Path(tempfile.gettempdir()).resolve() in out.parents: print("This is a temporary folder, and some publishing tools refuse files from there. If yours does, make the page again in the project's folder, outside deepfind/.")
+        return 0
     if os.environ.get("CLAUDE_CODE_REMOTE") == "true": raise Problem("This session runs in the cloud, so the person's browser cannot open the live card. Use --page and give them a private link, or --text.")
     url = start_apart(F.top.parent, start)
     print(f"The card is open in the browser of this computer:\n{url}\nOnly this computer can open that link. Nothing is uploaded. It closes after 30 minutes without use.", flush=True)

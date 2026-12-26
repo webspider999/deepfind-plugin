@@ -23,7 +23,7 @@ The `deepfind` connector in this plugin has four tools:
 
 ## When this plugin is out of date
 
-This is version 0.2.5 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.6 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -63,6 +63,7 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
 |---|---|
 | `check` | Says what is missing, renamed, out of place or unreadable. Run it first, every time. |
 | `set-map <plan number> <file.json>` | Puts the plan's map and next experiment in its folder; see "The next experiment". |
+| `records <plan number> <file.json>` | Notes in `from-deepfind.md` the records used and rejected; see step 5. |
 | `drop <plan number> <file.json>` | Logs an idea a DeepFind record rules out; see step 7. |
 | `answers` | What the person answered in a card, and notes they gave you. Run it when they say "go on". |
 | `answer <plan number> <run\|change\|reject> "<note>"` | Notes what the person answered in the chat to the proposal. |
@@ -70,7 +71,7 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
 | `keep-notes <file>` | Keeps notes the person gave you in the chat, and prints their notes ID. |
 | `list` | Every plan, and every failed attempt with its ID, its file, and whether it is on DeepFind. |
 | `new-plan "<question>" <short-slug>` | Makes the next plan's folder. Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
-| `new-draft <plan number> <short-slug>` | Gives a new failed attempt its ID and its file's path. |
+| `new-draft <plan number> <short-slug>` | Gives a new failed attempt its ID and its file's path. `set-map` takes the ID only once the curator has written the file. |
 | `use-project <path>` | Brings in every failed attempt from every plan of an earlier project. |
 | `deposited <draft ID> <DeepFind ID> <version>` | Notes that the person submitted a draft. |
 
@@ -117,11 +118,12 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
    start of the run: read the whole list, pick out the drugs you know to be of the type or target you plan to test (which drugs
    those are is your knowledge, not DeepFind's), and open their records. Call it again only in a new session. For any other
    field, and for a name the list does not show, call `deepfind_search` with the names together, then with each alone if the first lists nothing.
-   Read the words it says it did not read: a record listed is listed for the other names only. There is no limit on
-   searches: search every idea, also one that comes up during a run, under every name it goes by. A record is listed only
+   Read the words it says it did not read: a record listed is listed for the other names only. Search every idea, also one that comes up during a run, under every name it goes by. A record is listed only
    when it holds every name read, so give one or two names at a time ("test set", "model selection"). The search covers the
    trials and the software and machine-learning records alike: do not download DeepFind's library to look for more. Search
-   the way you will test it too, not only the idea: "test set", "evaluation", "machine learning".
+   the way you will test it too, not only the idea: "test set", "machine learning". Each search puts a card in the person's chat,
+   so plan the names first and search each once: a name, never a topic word ("biomarker", "panel", "proteomics" are not names of a
+   treatment, a condition or a method), and never a name the list of a field has already shown you.
 4. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
    was tested on, the method, the outcome, how far it holds, whether it counts against its claim, its known problems
    and answer notes. Never judge a record from its first line or from the search listing.
@@ -135,7 +137,9 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
    record's own terms: a different treatment, dose, population, dataset or setup than the plan's; a scope (`setup_bound`,
    `sample_bound`) the plan falls outside; a stop that did not test the idea (money, enrolment, a sponsor's decision); a
    known problem with the record. Never adopt or reject on a record's first line alone. The decision is for this plan
-   alone: a record rejected here may bear on another plan. Write each decision to `from-deepfind.md`.
+   alone: a record rejected here may bear on another plan. Write each decision with the script's `records`, never by hand: a JSON
+   file outside `deepfind/`, `{"records": [{"id": "DF...", "link": "the link from its Cite: line", "decision": "used | rejected", "why": "..."}]}`.
+   A record given again replaces its line.
 6. **Report what the records say, under four headings, each record with its ID**, and nothing more:
    - **Ruled out, as tested**: the records that count against their claim (`counts against its claim: yes`), for what
      each tested, as tested; give each stop reason or outcome in the record's own words. A record whose answer note says
@@ -180,10 +184,16 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
 1. **Draw the map** for this plan, each route in one of these states:
    - **Met its bar**: it was run and reached the bar set before the run. Give the numbers. It holds for what was tested; it is
      the person's own finding, kept in the plan and never sent to DeepFind. Only a run that tried a way of reaching the
-     plan's goal, against the goal's own bar, can be this: the card congratulates the person on it.
+     plan's goal, against the goal's own bar, can be this: the card congratulates the person on it. **Before you mark it, find out whether it
+     is already known:** search the published papers, first the one the data came from, and give `known` on the route:
+     `{"status": "reported | not_found | not_checked", "note": "who reported what, in one or two sentences", "link": "https://..."}`.
+     `reported` needs a link to a paper you opened. `not_found` says what you searched; it never means new. Use `not_checked` only
+     when you could not search. Never call a result a discovery, new or the first.
    - **Fact-finding, not an attempt** (`check_done`): a run that only gathers facts, and tries no way of reaching the goal: which samples are missed, how
      noisy the score is, whether the data can show the target. Give what it found, in numbers, whichever way it came out. It is
-     never "met", it is no failed attempt and gets no draft, and nobody is congratulated on it.
+     never "met", it is no failed attempt and gets no draft, and nobody is congratulated on it. A check of a route that met its bar (a
+     stronger baseline, shuffled labels) goes here too, and its numbers also go in that route's `why`; if the gain does not survive,
+     the route is no longer "met".
    - **Ruled out, as tested**: by a DeepFind record that counts against its claim, or by this project's own failed attempt
      marked `yes`. Name the ID. It closes what was tested, as tested, nothing wider.
    - **Tried, not settled**: name the ID and what would settle it.
@@ -206,11 +216,12 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    part by hand. Give the whole map each time:
 
    `{"routes": [{"group": "Change the features", "name": "Standardise each feature", "state": "met | check_done | open | unexplored | tried
-   | ruled_out", "ids": ["DRAFT-... or DF..."], "why": "one or two sentences, with numbers", "next": true}], "next": {"title":
+   | ruled_out", "ids": ["DRAFT-... or DF..."], "why": "one or two sentences, with numbers", "next": true,
+   "known": only on a met route}], "next": {"title":
    "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "..."}}`
 
    After each run, give it again with what happened: it met its bar
-   (mark it so, with the numbers, and congratulate the person), it failed (its draft ID), or it was fact-finding (`check_done`). Then update the map.
+   (mark it so, with the numbers and `known`, and congratulate the person), it failed (its draft ID, once the curator has written the draft), or it was fact-finding (`check_done`). Then update the map.
 4. **Then wait for the person,** who judges whether the idea is good. If they have told you to run on your own, check the
    proposal as "Before each experiment" says, run it, and carry on with the next, within the time and cost they gave you.
    Run only what runs on a computer: a trial, or any work on people, animals or in a lab, is proposed, never started.
@@ -237,9 +248,10 @@ the plan's card opens it.
   What they press is kept in the folder, not told to you: tell them to say "go on" when they are done, then run `answers`.
   It lists what they checked and changed in each failed attempt too: go by it, never say a draft may be unchecked when it says it
   was checked, and move a route whose answer they changed.
-- **In a cloud session, or when they are on another device than this computer: a page.** Add `--page <file.html>`, in a
-  temporary folder, and publish the file as a private artifact, at once. You may look at what it holds first, but publish it
-  exactly as the script wrote it: never retype, restyle or shorten it. One plan has one page: publish it again to the same
+- **In a cloud session, or when they are on another device than this computer: a page.** Add `--page <file.html>`, in the
+  project's folder but outside `deepfind/` (publishing tools may refuse a file in `/tmp`), and publish the file as a private artifact,
+  at once, under the title the script prints. Read it first if the publishing tool asks you to, but publish it exactly as the script
+  wrote it: never retype, restyle or shorten it. Do not commit it. One plan has one page: publish it again to the same
   link after each run, and after you save what they pasted, never while they may be filling it in. The first time, add one
   line: the page is on their Claude account and only they can open it unless they share it. If you cannot publish, send them
   the file. The page cannot write to the folder: they press "Copy for my AI" and paste the message here. Save the whole
@@ -261,9 +273,9 @@ way they say it.
 
 **Ask for the failed attempts.** A failed attempt nobody checks helps nobody. After each run that failed, say that the new one is
 waiting for their check. When a route has met its bar, when no route is left open, or when they say they are done (then run
-`finish <plan number>` and show the card again), ask once, in these words or close to them: "Now that you're done, please submit
-your failed attempts to DeepFind. It helps the world and the research community, and all rights stay yours." Say that submitting
-is not open yet, and that checking them now is what is left to do. Stop there: do not list a draft's answers in the chat, do
+`finish <plan number>` and show the card again), ask once, in these words or close to them: "Now that you're done, please check
+your failed attempts. It helps the world and the research community, and all rights stay yours." Submitting to DeepFind is not open
+yet: say so once, and never ask them to submit. Stop there: do not list a draft's answers in the chat, do
 not say which you would pick, and do not argue with their being done. Do not ask again if they say no.
 
 **When they ask to see a failed attempt of theirs,** by its draft ID, its plan or in their own words, find it with the
