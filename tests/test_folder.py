@@ -98,3 +98,23 @@ def test_it_prints_any_letter_where_the_system_cannot(tmp_path):
     run = lambda f, *a: subprocess.run([sys.executable, str(d / f), *a, "--root", str(tmp_path)], capture_output=True, env=e)
     assert run("deepfind_folder.py", "new-plan", "Does β → α work? 日本", "x").returncode == 0
     for r in (run("deepfind_folder.py", "list"), run("deepfind_cards.py", "plan", "1", "--text")): assert r.returncode == 0 and "β → α work? 日本" in r.stdout.decode("utf-8"), r.stderr
+
+
+def test_a_draft_id_whose_file_is_not_written_yet_says_what_to_do(F, tmp_path):
+    """26 Dec 2026: set-map refused a new ID as "neither a failed attempt of this project nor ..."; nothing said to wait for the curator"""
+    F.new_plan("q", "a"); r = run(F.top.parent, "new-draft", "1", "x"); i = r.stdout.split("\n")[0]; assert "curator writes this file" in r.stdout
+    p = tmp_path / "m.json"; p.write_text(json.dumps({"routes": [{"group": "g", "name": "n", "state": "tried", "ids": [i], "why": "w"}], "next": None}))
+    x = run(F.top.parent, "set-map", "1", str(p)); assert x.returncode and "its file is not written yet" in x.stderr and "failure-curator" in x.stderr
+    Path(r.stdout.split("\n")[1]).write_text(json.dumps(D)); assert run(F.top.parent, "set-map", "1", str(p)).returncode == 0
+
+def test_records_are_noted_by_the_script_and_a_second_note_replaces_the_first(F, tmp_path):
+    F.new_plan("q", "a"); F.new_plan("q2", "b"); i, _ = draft(F, 2); p = tmp_path / "r.json"; f = F.plan(1) / "from-deepfind.md"
+    a = {"id": "DF000000043457", "link": "https://deepfind.com/r/DF000000043457/v2", "decision": "used", "why": "no tuning on the test set"}
+    def give(*rows): p.write_text(json.dumps({"records": rows})); return run(F.top.parent, "records", "1", str(p))
+    assert give(a, {**a, "id": "DF000000045203", "link": "https://deepfind.com/r/DF000000045203", "decision": "rejected", "why": "a tracer"}, {"id": i, "decision": "used", "why": "same idea"}).returncode == 0
+    t = f.read_text(); assert t.index("## Used") < t.index("DF000000043457") < t.index("## Rejected") < t.index("DF000000045203") < t.index("## From this project's other plans") < t.index(i) < t.index("## From earlier projects")
+    assert give({**a, "decision": "rejected", "why": "changed my mind"}).returncode == 0
+    t = f.read_text(); assert t.count("- DF000000043457") == 1 and t.index("## Rejected") < t.index("- DF000000043457") and "a tracer" in t and F.check() == []
+    for bad, says in (({**a, "link": "https://evil.example/DF000000043457"}, "Cite: line"), ({**a, "id": "DF900000000001"}, "neither"), ({**a, "decision": "maybe"}, "used or rejected"), ({**a, "why": ""}, "why is missing")):
+        x = give(bad); assert x.returncode and says in x.stderr
+    assert f.read_text() == t
