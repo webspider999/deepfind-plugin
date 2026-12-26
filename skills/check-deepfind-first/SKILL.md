@@ -23,9 +23,10 @@ The `deepfind` connector in this plugin has four tools:
 
 ## When this plugin is out of date
 
-This is version 0.2.4 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
-tell the person once, in one line: "A newer DeepFind plugin is out. To get it: `/plugin`, Marketplaces, deepfind-plugins,
-Update marketplace." Then carry on.
+This is version 0.2.5 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
+it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
+out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
 
 ## When DeepFind cannot be reached
 

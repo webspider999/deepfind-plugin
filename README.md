@@ -4,7 +4,7 @@ DeepFind keeps records of research attempts that failed: what was tried, on what
 researcher's agent check DeepFind before it runs an experiment, cite any record that bears on the plan, draft a record
 when a run of its own fails, and propose the next experiment inside those limits.
 
-## Three read-only tools
+## Four read-only tools
 
 They come from DeepFind's connector, `https://deepfind.com/mcp`. They only read: none of them changes anything, in your
 project or on DeepFind.
@@ -93,8 +93,9 @@ Claude Code does not update plugins like this one by itself unless you tell it t
 
 The `/plugin` commands above are for your own computer. On the web, add DeepFind to your Claude account instead:
 
-1. **The plugin.** In Claude, open Customize, Plugins, Add, Add marketplace, enter `webspider999/deepfind-plugin`, and add DeepFind.
-2. **The connector.** In Customize, Connectors, add `https://deepfind.com/mcp`. A connector does not need its host allowed in the
+1. **The plugin.** In Claude, open Plugins, Add, Add marketplace, enter `webspider999/deepfind-plugin`, and add DeepFind. Turn on
+   Sync automatically for that marketplace to get new versions by themselves.
+2. **The connector.** In Plugins, Add, Add custom connector, enter `https://deepfind.com/mcp`. A connector does not need its host allowed in the
    environment's network settings.
 3. Start a new session.
 

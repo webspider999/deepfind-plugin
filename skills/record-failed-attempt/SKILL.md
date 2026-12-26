@@ -79,7 +79,7 @@ Write one JSON object in DeepFind's format 0.1
       "transferability": "Only this dataset and this setting were tried."
     },
     "files_read": ["change.diff", "run.log", "result.json"],
-    "curator": "deepfind plugin 0.2.4"
+    "curator": "deepfind plugin 0.2.5"
   }
 }
 ```
