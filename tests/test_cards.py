@@ -98,7 +98,7 @@ def test_a_new_draft_stands_apart_until_the_person_answers_or_checks_it(F, tmp_p
     def run(name, title): i, f = F.new_draft(1, name); f.write_text(json.dumps(template())); give(F, tmp_path, {"routes": [{**ROUTE, "state": "tried", "ids": [i]}], "next": {**nxt, "title": title}}); return i
     new = lambda: {i for i, d in C.state()["drafts"].items() if d["new"]}
     a = run("a", "one"); assert new() == {a}; assert ff.main(["answer", "1", "run", "--root", str(F.top.parent)]) == 0
-    b = run("b", "two"); assert new() == {b}; w = C.words("plan/1"); assert w.index("NEW, just written: " + b) < w.index("- " + a)
+    b = run("b", "two"); assert new() == {b}; w = C.words("plan/1"); assert w.index("NEW, not checked yet: " + b) < w.index("- " + a)
     v = C.state()["drafts"][b]; C.save_draft({"id": b, "seen": v["seen"], "values": v["values"], "ticks": {k: True for k in ff.CALLS}}); assert new() == set() and F.check() == []
 
 def test_the_ai_is_told_what_the_person_checked_and_changed_in_a_draft(F, tmp_path):
@@ -215,3 +215,10 @@ def test_each_plans_page_has_its_own_name_and_says_how_to_publish_it(F, tmp_path
     finally: dc.tempfile.gettempdir = old
     said = capsys.readouterr().out; assert "temporary folder" not in said and "open in the browser" not in said
     F.new_plan("<b>" + "long " * 40, "l"); t = dc.page("plan/2", "page", None, dc.title(F, "plan/2")).decode(); assert "&lt;b&gt;long" in t and "<title><b>" not in t and len(dc.title(F, "plan/2")) < 90
+
+
+def test_what_the_second_live_run_reported(F, tmp_path):
+    """26 Dec 2026, 0.2.6 on Web's Mac: "from the last run" on a draft of the first of three; a dead button under a live one; one place for a proposal and a skill that allowed several"""
+    t = (S / "cards/cards.html").read_text(); k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split())
+    assert "just written" not in t and "this')+' from the last run" not in t and "C('row',OPEN?b:null,S(NOTOPEN" in t
+    for say in ("one: the map holds one proposal", "the whole interval is below the target: failed", "show it once, at the end", 'The four go inside the connector\'s first part, "From DeepFind:"'): assert say in k, say

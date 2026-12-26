@@ -23,7 +23,7 @@ The `deepfind` connector in this plugin has four tools:
 
 ## When this plugin is out of date
 
-This is version 0.2.6 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.7 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -121,7 +121,7 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
    Read the words it says it did not read: a record listed is listed for the other names only. Search every idea, also one that comes up during a run, under every name it goes by. A record is listed only
    when it holds every name read, so give one or two names at a time ("test set", "model selection"). The search covers the
    trials and the software and machine-learning records alike: do not download DeepFind's library to look for more. Search
-   the way you will test it too, not only the idea: "test set", "machine learning". Each search puts a card in the person's chat,
+   the way you will test it too, not only the idea: "test set", "model selection". A name as wide as "machine learning" lists records that do not bear on the plan. Each search puts a card in the person's chat,
    so plan the names first and search each once: a name, never a topic word ("biomarker", "panel", "proteomics" are not names of a
    treatment, a condition or a method), and never a name the list of a field has already shown you.
 4. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
@@ -140,7 +140,9 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
    alone: a record rejected here may bear on another plan. Write each decision with the script's `records`, never by hand: a JSON
    file outside `deepfind/`, `{"records": [{"id": "DF...", "link": "the link from its Cite: line", "decision": "used | rejected", "why": "..."}]}`.
    A record given again replaces its line.
-6. **Report what the records say, under four headings, each record with its ID**, and nothing more:
+6. **Report what the records say, under four headings, each record with its ID**, and nothing more. The four go inside the
+   connector's first part, "From DeepFind:"; its other two parts, "Read from DeepFind by this model (may be wrong):" and "Not from
+   DeepFind:", follow them:
    - **Ruled out, as tested**: the records that count against their claim (`counts against its claim: yes`), for what
      each tested, as tested; give each stop reason or outcome in the record's own words. A record whose answer note says
      its answer may be unclear goes under the next heading.
@@ -201,14 +203,17 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    - **Unexplored**: routes your searches listed no failure for, and you have no view on yet. It does not mean nobody
      tried them.
    "Next" is not a state: it marks the open route you would run first.
-2. **Propose the next experiment,** or a few in the order you would run them. For each one:
+2. **Propose the next experiment,** one: the map holds one proposal. Others you would run after it go on the map as open routes,
+   each with your reason. For the proposal:
    - what is tried, on what, and what is different from the failed attempts nearest to it;
    - **used**: the IDs that shaped it, and how each did;
    - **rejected**: the IDs that seemed to bear on it and do not, and why;
    - what will count as failure, fixed now, before the run, and how many runs or seeds it takes to tell that from noise.
      Splitting the same samples again and again measures the luck of the split, not of the samples: for a gain on a dataset, plan
-     an interval over the samples too (resample them, say 10,000 times), and say what the result is when that interval holds
-     both 0 and the target: not settled.
+     an interval over the samples too (resample them, say 10,000 times), and fix before the run what each outcome means:
+     the gain reaches the target and the whole interval is above 0: met, and if the interval also holds values below the target, say
+     so in the route's `why` (the gain is real here, its size is not sure); the whole interval is below the target: failed; anything
+     else, such as an interval that holds both 0 and the target: not settled.
    A proposal must not repeat a route that is ruled out. If you think a ruled-out route deserves another look, say what is
    different this time in the record's own terms.
 3. **Put the map and the proposal in the plan** before anything runs: write them to a JSON file outside `deepfind/` and give
@@ -234,7 +239,7 @@ move its route to match. Only the plan's number and folder name stay as they are
 
 **The plan is always shown as its card, by itself.** Never wait to be asked for it, never ask whether to make it, and never
 write the map, a failed attempt or the proposal out in the chat instead. Show it after every run, with the new failed
-attempt in it, and before a run when the person has something to decide or the run will take more than a few minutes. Showing the card runs nothing.
+attempt in it (told to run on your own, show it once, at the end), and before a run when the person has something to decide or the run will take more than a few minutes. Showing the card runs nothing.
 
 `scripts/deepfind_cards.py` in this skill's folder draws it, run with Python 3. The view is almost always `plan <number>`: the new
 failed attempts to check at the top, the map, the next experiment, and a way into each draft. The other views are

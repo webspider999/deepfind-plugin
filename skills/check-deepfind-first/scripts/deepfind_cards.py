@@ -319,7 +319,7 @@ class Cards:
                 o += ["## " + (("Now that you're done, please submit your failed attempts to DeepFind" if p["done"] or met else "Check your failed attempts and submit them to DeepFind") if OPEN else
                                 ("Now that you're done, please check your failed attempts" if p["done"] else "Please check your failed attempts")), "",
                       "It helps the world and the research community: nobody has to repeat them. All rights stay yours." + ("" if OPEN else " Submitting to DeepFind is not open yet. Checked, they are ready for when it is."), ""]
-                o += [f"- {'NEW, just written: ' if d['new'] else ''}{i}: {d['values']['summary']} ({RESULT.get(d['values']['counts_against_claim'], 'its answer is not filled in')}; {len(d['ticks'])} of 4 judgement calls checked by you)" for i, d in D] + [""]
+                o += [f"- {'NEW, not checked yet: ' if d['new'] else ''}{i}: {d['values']['summary']} ({RESULT.get(d['values']['counts_against_claim'], 'its answer is not filled in')}; {len(d['ticks'])} of 4 judgement calls checked by you)" for i, d in D] + [""]
             for g in dict.fromkeys(r["group"] for r in R):
                 o += [f"## {g}", ""] + [f"- {r['name']}: {STATE_WORDS[r['state']]}{' (next)' if r['next'] else ''}. {r['why']}" + (f" [{', '.join(r['ids'])}]" if r["ids"] else "") for r in R if r["group"] == g] + [""]
             if not R: o += ["Your AI has not drawn this plan's map yet.", ""]
