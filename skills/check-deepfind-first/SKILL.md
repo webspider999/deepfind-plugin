@@ -28,7 +28,9 @@ Most people have never heard of DeepFind and ask in one sentence. They do not ha
 
 - **They asked a question** ("has this been tried?", "is this a known problem or folklore?", "is it worth writing up?"): read the
   list of its field, or search; open what bears on it; then answer, with DeepFind's records beside the published papers. No folder, no
-  plan, no card.
+  plan, no card. "I'm thinking about a study on X, what's been tried?" is a question too, until they ask you to plan or run it. Open with
+  "Answer:" and what the papers and your own knowledge say, each paper with its link; the records come after it. For a question you need
+  only this, steps 3, 4 and 6 of "Before each experiment", and "How to say what a record says"; skip the rest of this file.
 - **They asked you to run, test or compare something, or to plan a study:** everything below, without asking whether they want it. Say in one line
   that you are checking what already failed. The plan and its card are made as you go, also for one quick run: that is where a result
   that goes against their idea is kept.
@@ -228,7 +230,8 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
      Splitting the same samples again and again measures the luck of the split, not of the samples: for a gain on a dataset, plan
      an interval over the samples too (resample them, say 10,000 times). Where a model is fitted, refit it in each resample, and let that
      interval decide: one that keeps the fitted models is too narrow, because it leaves out the luck of the fit. If refitting 10,000 times takes too long, refit
-     fewer times (200 at least) and say how many. Then fix before the run what each outcome means:
+     fewer times and say how many. When the person asked in one line, keep the whole run to about five minutes: time one fit first, then cut the
+     repeats of the splits to one and the refits to what fits (100 give a rough interval: call it rough), and offer the longer run. Then fix before the run what each outcome means:
      the gain reaches the target and the whole interval is above 0: met, and if the interval also holds values below the target, say
      so in the route's `why` (the gain is real here, its size is not sure); the whole interval is below the target: failed; anything
      else, such as an interval that holds both 0 and the target: not settled.

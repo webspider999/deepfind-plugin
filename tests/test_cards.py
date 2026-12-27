@@ -242,6 +242,6 @@ def test_what_the_third_live_run_reported(F, tmp_path):
 def test_a_first_time_researcher_is_enough_to_start_it(F):
     """27 Dec 2026: three chats that never named DeepFind. A question on methods found nothing; an idea that failed was kept only when asked"""
     k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split()); r = " ".join((ROOT / "skills/record-failed-attempt/SKILL.md").read_text().split())
-    for w in ("without naming DeepFind", "is a known problem", "software-and-methods", "No folder, no plan, no card", 'open with "Answer:"'): assert w in k, w
+    for w in ("without naming DeepFind", "is a known problem", "software-and-methods", "No folder, no plan, no card", "keep the whole run to about five minutes", 'open with "Answer:"'): assert w in k, w
     for w in ("without being asked", "none better, are one attempt", "run the folder script's `check`"): assert w in r, w
     for t in (k, r): assert len(t.split("description: ")[1].split(" --- ")[0]) < 1024
