@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Keeps a project's deepfind/ folder in order: numbers the plans, names the drafts, finds everything, notices damage.
 
+    deepfind_folder.py start <file.json>                      plan, records and map in one call, for a one-line request
     deepfind_folder.py new-plan "<question>" <short-slug>     make the next plan's folder; prints its path
     deepfind_folder.py new-draft <plan number> <short-slug>   prints the file path for a new failed attempt
     deepfind_folder.py set-map <plan number> <file.json>      put the plan's map and next experiment in its folder
@@ -196,6 +197,27 @@ class Folder:
             os.rename(new, d)                           # the plan appears whole or not at all
             self.index()
         return d
+
+    def start(self, path):
+        """a plan, its records and its map in one call, for a one-line request (27 Dec 2026: these were three calls and a check)"""
+        x = load(Path(path))
+        if set(x) - {"question", "name", "records", "map"}: raise Problem("start takes only question, name, records and map")
+        if not isinstance(x.get("question"), str) or not isinstance(x.get("name"), str): raise Problem("start needs the question and a short name")
+        if self.file.exists():
+            bad = self.check()
+            if bad: raise Problem("nothing was made; the folder has problems, tell the person first:\n" + "\n".join(bad))
+        if not isinstance(x.get("map"), dict): raise Problem("start needs the map, with what will count as failure")
+        with tempfile.TemporaryDirectory() as t:
+            a, b = Path(t) / "records.json", Path(t) / "map.json"
+            save(a, {"records": x.get("records") or []}); save(b, x["map"])
+            # tried first in a throwaway copy, so a mistake in the file never spends a plan number
+            trial = Folder(Path(t))
+            if self.top.exists(): shutil.copytree(self.top, trial.top, ignore=shutil.ignore_patterns(".lock"))
+            for F in (trial, self):
+                d = F.new_plan(x["question"], x["name"]); n = int(PLAN.match(d.name)[1])
+                if x.get("records"): F.records(n, a)
+                F.set_map(n, b)
+        return n, d
 
     def new_draft(self, number, name):
         d = self.plan(number) / "failed-attempts"; have = {i for i, *_ in self.drafts()}
@@ -545,13 +567,18 @@ def main(argv):
         k = argv.index("--root"); root = argv[k + 1]; argv = argv[:k] + argv[k + 2:]
     if not argv: raise Problem(__doc__)
     F = Folder(find_root(root)); cmd, a = argv[0], argv[1:]
-    want = {"new-plan": 2, "new-draft": 2, "set-map": 2, "records": 2, "drop": 2, "found": 2, "keep-notes": 1, "finish": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
+    want = {"start": 1, "new-plan": 2, "new-draft": 2, "set-map": 2, "records": 2, "drop": 2, "found": 2, "keep-notes": 1, "finish": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
     if cmd == "answer" and len(a) in (2, 3) and a[0].isdigit():
         n = int(a[0]); p = F.read_map(F.plan(n))["next"]
         if not p: raise Problem("this plan has no proposal to answer")
         F.answer(n, p["title"], a[1], a[2] if len(a) == 3 else ""); print("Noted."); return 0
     if cmd not in want or len(a) != want[cmd]: raise Problem(__doc__)
     if cmd == "new-plan": print(F.new_plan(*a))
+    elif cmd == "start":
+        n, d = F.start(a[0]); print(f"plan {n:03d}\n{d}")
+        old = [(i, f, w) for i, f, w in F.drafts()]
+        if old: print("Failed attempts already in this project; read any that bear on this plan:")
+        for i, f, w in old: print(f"{i} [{w}] {load(f).get('summary', 'no summary')}\n  {f}")
     elif cmd == "new-draft":
         if not a[0].isdigit(): raise Problem("give the plan's number")
         with only_one(F.top): i, f = F.new_draft(int(a[0]), a[1])

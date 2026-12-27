@@ -31,14 +31,50 @@ Most people have never heard of DeepFind and ask in one sentence. They do not ha
   plan, no card. "I'm thinking about a study on X, what's been tried?" is a question too, until they ask you to plan or run it. Open with
   "Answer:" and what the papers and your own knowledge say, each paper with its link; the records come after it. For a question you need
   only this, steps 3, 4 and 6 of "Before each experiment", and "How to say what a record says"; skip the rest of this file.
-- **They asked you to run, test or compare something, or to plan a study:** everything below, without asking whether they want it. Say in one line
-  that you are checking what already failed. A one-line request gets a light pass: one plan, one draft, one card, the whole of it in a few minutes. The plan and its card are made as you go, also for one quick run: that is where a result
+- **They asked in a line or two for one thing to be run, on data at hand** ("can you check whether X beats Y?"): the short path, next. About five
+  minutes in all.
+- **They asked for more than that: several ideas, a loop, or a study to plan:** everything from "The project's `deepfind/` folder" on, without asking whether they want it. Say in one line
+  that you are checking what already failed. The plan and its card are made as you go: that is where a result
   that goes against their idea is kept.
 - **They asked for a plan of work on people, animals or in a lab:** the same, but nothing is run.
 
+## The short path, for one quick run
+
+It keeps everything that protects the result (what failed before is read, the test is fixed before the run, a failure is kept, the
+report is checked) and nothing else. Follow it as it stands. From the rest of this file you need only "How to say what a record says" and,
+when something goes wrong, the part it belongs to. Do in one message whatever does not wait for something else. Say in one line that you are
+checking what already failed, then nothing until the answer.
+
+1. **Together, in one message:** the folder script's `list` (no folder yet is no fault); `deepfind_read_field` for the field, once, instead of
+   searches (a search only for a named treatment outside those fields); and a look at the data: its size, its columns, copies of one sample.
+2. **Together:** every record on the list that bears on this run, with `deepfind_get_record`, and any failed attempt of this project that does.
+   A trap in the method (choosing a model on the test set, accuracy where one class is rare) bears on the run only when this run could fall into it:
+   avoid it, and open the record only if you will cite it. None bears on it: go on. If one shows the same idea already failed under the same setup, stop and do step 7 of "Before each experiment".
+3. **Write two files, then run both in one command:** `start`, `&&`, the test. So the test is fixed before it runs.
+   - The plan, for the script's `start`: `{"question": "...", "name": "short-slug", "records": [...], "map": {...}}`, with `records` as in
+     step 5 of "Before each experiment" (`[]` for none) and `map` as in step 3 of "The next experiment": one route, open and
+     next, the proposal, and in `fails_if` what each outcome means. No target given: name the smallest gain that matters, as your choice.
+   - The test, as one script that writes `result.json` and prints it. Compare on the same folds, all copies of one sample in one
+     fold, scaling and choices of settings inside the folds. For the interval, resample the samples and refit in each resample, on one pass of
+     the folds. The script times one refit and then does as many as fit in 90 seconds, 200 at most, and prints how many; under 100, it says the
+     interval is rough. Try few settings inside the folds (three or four), so that more refits fit. Use every core. Never run it once to look and again to report.
+4. **Read the result by `fails_if`.** The gain reaches the target and the whole interval is above 0: met. The whole interval is below the
+   target: failed. Anything else: not settled, which is kept as a failed attempt marked `unclear`.
+   - **Failed or not settled:** `new-draft`, then the `failure-curator` agent, with the paths of the plan, the test script and `result.json`, and the
+     path for the draft. The draft's claim names the target ("by 1 point or more"), so that `yes` means that much and no more. Where you
+     cannot start an agent, write it yourself as that skill says, and tell the person so. While it writes, do step 5.
+   - **Met:** one search of the published papers for `known`, and no draft.
+5. **Send the report** to `deepfind_check_answer`, with the person's question in `question`: only the records that bear on the run, a line each. No record bears on it: say in the reply that the list named none
+   that bears on this, and skip the checker.
+6. **In one command:** `set-map` with the route's new state, `finding` and `next` (null when the question is answered), `&&` `check`, `&&` the card (`deepfind_cards.py plan <number>`, with
+   `--page` in a cloud session). Then show the card as "The next experiment" says, and publish it once, here, not before the run.
+7. **Reply:** "Answer:" and what the run found, in two or three sentences with its numbers, how many refits the interval rests on, and what it does
+   not show, and any choice you made for them (a cut-off, a measure); the checked report; one line that the failed attempt is on the card, waiting for their check. Offer the longer run only
+   when the interval left the question open.
+
 ## When this plugin is out of date
 
-This is version 0.2.8 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.9 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -78,6 +114,7 @@ goes back to another folder between commands:
 | Command | What it does |
 |---|---|
 | `check` | Says what is missing, renamed, out of place or unreadable. Run it first, every time; before the first plan it says there is no folder yet, which is no fault. |
+| `start <file.json>` | Makes a plan with its records and its map in one call; for the short path. A mistake in the file makes nothing. |
 | `set-map <plan number> <file.json>` | Puts the plan's map and next experiment in its folder; see "The next experiment". |
 | `records <plan number> <file.json>` | Notes in `from-deepfind.md` the records used and rejected; see step 5. |
 | `drop <plan number> <file.json>` | Logs an idea a DeepFind record rules out; see step 7. |
@@ -231,8 +268,7 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
      an interval over the samples too (resample them, say 10,000 times). Where a model is fitted, refit it in each resample, and let that
      interval decide: one that keeps the fitted models is too narrow, because it leaves out the luck of the fit. All copies of one sample go in the same fold: apart, the model is scored on
      people it was fitted on. If refitting 10,000 times takes too long, refit
-     fewer times and say how many. When the person asked in one line, keep the whole run to about five minutes: time one refit as it will run, leave half the time as a margin, then cut the
-     repeats of the splits to one and the refits to what fits (100 give a rough interval: call it rough), and offer the longer run. Then fix before the run what each outcome means:
+     fewer times and say how many. Then fix before the run what each outcome means:
      the gain reaches the target and the whole interval is above 0: met, and if the interval also holds values below the target, say
      so in the route's `why` (the gain is real here, its size is not sure); the whole interval is below the target: failed; anything
      else, such as an interval that holds both 0 and the target: not settled.
@@ -330,7 +366,7 @@ quotation marks.
 
 ## Before you report
 
-Send your report on the records, without your proposal, to `deepfind_check_answer`, the connector's hallucination checker, with the
+(On the short path with no record that bears on the run, there is no report to send.) Send your report on the records, without your proposal, to `deepfind_check_answer`, the connector's hallucination checker, with the
 person's question in `question`, and
 fix every problem it lists. Send the fixed report again, and give only a report it returns no problem for. Add nothing
 after the check but one or two lines: that the failed attempt was kept and waits for their check, and where the card is. The rest (who wrote

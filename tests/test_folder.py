@@ -118,3 +118,26 @@ def test_records_are_noted_by_the_script_and_a_second_note_replaces_the_first(F,
     for bad, says in (({**a, "link": "https://evil.example/DF000000043457"}, "Cite: line"), ({**a, "id": "DF900000000001"}, "neither"), ({**a, "decision": "maybe"}, "used or rejected"), ({**a, "why": ""}, "why is missing")):
         x = give(bad); assert x.returncode and says in x.stderr
     assert f.read_text() == t
+
+MAP = {"routes": [{"group": "Model", "name": "Forest over logistic by 1 point", "state": "open", "ids": [], "why": "asked for", "next": True}],
+       "next": {"title": "Compare", "what": "same folds", "used": [], "rejected": [], "fails_if": "the whole interval is below 1 point"}}
+def start(F, tmp_path, **k):
+    f = tmp_path / "start.json"; f.write_text(json.dumps({"question": "Does X beat Y?", "name": "x-y", "records": [], "map": MAP, **k}))
+    return run(F.top.parent, "start", str(f))
+
+def test_start_makes_the_plan_its_records_and_its_map_in_one_call(F, tmp_path):
+    rec = [{"id": "DF000000043457", "link": "https://deepfind.com/r/DF000000043457", "decision": "used", "why": "same trap"}]
+    r = start(F, tmp_path, records=rec); d = F.plan(1)
+    assert r.returncode == 0 and r.stdout.startswith("plan 001\n") and F.check() == []
+    assert F.read_map(d)["next"]["title"] == "Compare" and "DF000000043457" in (d / "from-deepfind.md").read_text()
+
+@pytest.mark.parametrize("bad", [{"map": None}, {"map": {"routes": []}}, {"records": [{"id": "DF9", "link": "x", "decision": "used", "why": "w"}]}, {"extra": 1}, {"question": 3}])
+def test_a_mistake_in_start_makes_nothing_and_spends_no_number(F, tmp_path, bad):
+    r = start(F, tmp_path, **bad)
+    assert r.returncode and "Traceback" not in r.stderr and not F.file.exists()
+    assert start(F, tmp_path).stdout.startswith("plan 001")
+    assert start(F, tmp_path, **bad).returncode and F.project()["last_plan"] == 1
+
+def test_start_names_earlier_failed_attempts_and_stops_on_a_damaged_folder(F, tmp_path):
+    a = F.new_plan("q", "a"); i, _ = draft(F, 1); assert i in start(F, tmp_path).stdout
+    a.rename(a.with_name("my plan")); r = start(F, tmp_path); assert r.returncode and "tell the person" in r.stderr and F.project()["last_plan"] == 2
