@@ -214,7 +214,8 @@ def test_each_plans_page_has_its_own_name_and_says_how_to_publish_it(F, tmp_path
     try: assert dc.main(["plan", "1", "--page", str(out), "--root", str(F.top.parent)]) == 0
     finally: dc.tempfile.gettempdir = old
     said = capsys.readouterr().out; assert "temporary folder" not in said and "open in the browser" not in said
-    F.new_plan("<b>" + "long " * 40, "l"); t = dc.page("plan/2", "page", None, dc.title(F, "plan/2")).decode(); assert "&lt;b&gt;long" in t and "<title><b>" not in t and len(dc.title(F, "plan/2")) < 90
+    F.new_plan("<b>bold?", "l"); t = dc.page("plan/2", "page", None, dc.title(F, "plan/2")).decode(); assert "&lt;b&gt;bold?" in t and "<title><b>" not in t
+    F.new_plan("long " * 40, "age-sex-apoe"); assert dc.title(F, "plan/3") == "DeepFind plan 003: age sex apoe"
 
 
 def test_what_the_second_live_run_reported(F, tmp_path):
@@ -222,3 +223,25 @@ def test_what_the_second_live_run_reported(F, tmp_path):
     t = (S / "cards/cards.html").read_text(); k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split())
     assert "just written" not in t and "this')+' from the last run" not in t and "C('row',OPEN?b:null,S(NOTOPEN" in t
     for say in ("one: the map holds one proposal", "the whole interval is below the target: failed", "show it once, at the end", 'The four go inside the connector\'s first part, "From DeepFind:"'): assert say in k, say
+
+
+def test_what_the_third_live_run_reported(F, tmp_path):
+    """27 Dec 2026, 0.2.7: no place for "the data could not be fetched"; a card that never answered its question; an interval that kept
+    the fitted models said failed where one that refitted them said not settled; the curator guessed the field"""
+    p = {"title": "t", "what": "w", "used": [], "rejected": [], "fails_if": "f"}
+    give(F, tmp_path, {"routes": [ROUTE], "next": p}); w = dc.Cards(F.top.parent).words("plan/1"); assert "Cannot run until" not in w and "So far" not in w
+    give(F, tmp_path, {"routes": [ROUTE], "next": {**p, "needs": "the OASIS-1 file is here"}, "finding": "No, in these 333 people."})
+    w = dc.Cards(F.top.parent).words("plan/1"); m = (F.plan(1) / "plan.md").read_text()
+    for t in (w, m): assert "Cannot run until: the OASIS-1 file is here" in t and "No, in these 333 people." in t
+    assert F.check() == []
+    with pytest.raises(ff.Problem): give(F, tmp_path, {"routes": [ROUTE], "next": None, "finding": "x" * 401})
+    k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split()); r = (ROOT / "skills/record-failed-attempt/SKILL.md").read_text()
+    assert "refit it in each resample" in k and all(f in r for f in dc.FIELDS)
+
+
+def test_a_first_time_researcher_is_enough_to_start_it(F):
+    """27 Dec 2026: three chats that never named DeepFind. A question on methods found nothing; an idea that failed was kept only when asked"""
+    k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split()); r = " ".join((ROOT / "skills/record-failed-attempt/SKILL.md").read_text().split())
+    for w in ("without naming DeepFind", "is a known problem", "software-and-methods", "No folder, no plan, no card", "All copies of one sample go in the same fold", "keep the whole run to about five minutes", 'open with "Answer:"'): assert w in k, w
+    for w in ("without being asked", "none better, are one attempt", "run the folder script's `check`"): assert w in r, w
+    for t in (k, r): assert len(t.split("description: ")[1].split(" --- ")[0]) < 1024

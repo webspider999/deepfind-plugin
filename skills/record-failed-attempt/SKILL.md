@@ -1,12 +1,16 @@
 ---
 name: record-failed-attempt
-description: Use when an experiment, run, trial or attempt runs to a result and fails (no effect, the opposite effect, or not reproduced). Drafts a record of the failed attempt in DeepFind's format, so the failure is kept and the next person does not repeat it.
+description: Use as soon as a run, analysis, comparison or trial goes against the idea it tested (no gain, no effect, the opposite effect, or not reproduced), without being asked, also when the person only wanted a quick answer or does not know DeepFind. Drafts a record of the failed attempt in DeepFind's format, so it is kept and nobody repeats it.
 ---
 
 # Draft a record when an attempt fails
 
 Draft one record for each idea that was run to a result and did not work: no effect, the wrong effect, or not
 reproduced. In a loop that discards changes, that is each discarded idea that ran to a result.
+
+Do it without being asked. The person may only have asked "can you check whether X beats Y": when it did not, that is a failed attempt of
+theirs. Many models or settings tried in one search against one baseline, none better, are one attempt: say in the method how many
+there were, and in which rounds. Tell them in one sentence that it was kept and where.
 
 Draft no record for:
 
@@ -45,6 +49,9 @@ files: the change that was tried (its diff or commit), the run's log or output, 
 the full path to write the draft to. It reads those, writes the draft, and stops. Do not edit its claim, outcome or
 answer; if you think it is wrong, say so to the person beside the draft. A curator that has not seen your reasoning cannot carry your hopes for the idea into the record.
 
+When the curator has written it, run the folder script's `check`: the curator cannot run anything, and `check` says what in the file
+does not hold.
+
 If you cannot start an agent here, write the draft yourself from those same files only, and say in the outcome that the
 agent that ran the attempt wrote it.
 
@@ -79,14 +86,16 @@ Write one JSON object in DeepFind's format 0.1
       "transferability": "Only this dataset and this setting were tried."
     },
     "files_read": ["change.diff", "run.log", "result.json"],
-    "curator": "deepfind plugin 0.2.7"
+    "curator": "deepfind plugin 0.2.8"
   }
 }
 ```
 
 - `failure_type`: `null_result` (looked for an effect, found none), `opposite_result` (the effect went the other way, or
   it did harm), `failed_replication`, `failed_reproduction`, `stopped_early`, `method_dead_end` (the technique did not
-  work), `abandoned` (dropped before any real test).
+  work), `abandoned` (dropped before any real test). For a claim that one thing does as well as another, use `opposite_result`
+  when it was clearly worse, and `null_result` when the result could not tell.
+- `field`: one of Biology, Chemistry, Computer Science, Economics, Engineering, Environmental Science, Materials Science, Mathematics, Medicine, Neuroscience, Physics, Psychology, Other, the field of the question, not of the method.
 - `counts_against_claim`: `yes` when the claim was tested and the result is clearly against it, beyond the run-to-run
   noise you know of; `unclear` when the difference may be noise (one run, noise not measured) or you cannot tell; `no`
   when a study ended for a reason that does not bear on the claim (out of money, staff or participants). Use

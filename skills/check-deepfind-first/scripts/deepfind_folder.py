@@ -329,7 +329,7 @@ class Folder:
 
     def set_map(self, number, path):
         new = load(Path(path)); d = self.plan(number); routes = []; nexts = 0
-        if set(new) - {"routes", "next"} or not isinstance(new.get("routes"), list) or not new["routes"]: raise Problem("the map needs routes (a list) and next (the proposal, or null), and nothing else")
+        if set(new) - {"routes", "next", "finding"} or not isinstance(new.get("routes"), list) or not new["routes"]: raise Problem("the map needs routes (a list) and next (the proposal, or null), may have finding (one or two sentences), and nothing else")
         for k, x in enumerate(new["routes"], 1):
             w = f"route {k}"
             if not isinstance(x, dict) or set(x) - {"group", "name", "state", "ids", "why", "next", "known"}: raise Problem(f"{w}: only group, name, state, ids, why, next and known")
@@ -348,10 +348,12 @@ class Folder:
                 nexts += 1
             routes.append(y)
         if nexts > 1: raise Problem("only one route is next")
+        finding = text(new, "finding", "the map", most=400) if new.get("finding") else ""
         p = new.get("next")
         if p is not None:
-            if not isinstance(p, dict) or set(p) - {"title", "what", "used", "rejected", "fails_if"}: raise Problem("the proposal has only title, what, used, rejected and fails_if")
+            if not isinstance(p, dict) or set(p) - {"title", "what", "used", "rejected", "fails_if", "needs"}: raise Problem("the proposal has only title, what, used, rejected, fails_if and needs")
             q = {k: text(p, k, "the proposal") for k in ("title", "what", "fails_if")}
+            if p.get("needs"): q["needs"] = text(p, "needs", "the proposal", most=300)
             for k in ("used", "rejected"):
                 rows = p.get(k, [])
                 if not isinstance(rows, list) or any(not isinstance(z, dict) or set(z) != {"id", "why"} for z in rows): raise Problem(f"the proposal: {k} is a list of id and why")
@@ -360,6 +362,7 @@ class Folder:
         with only_one(self.top):
             old = self.read_map(d)
             m = {"routes": routes, "next": p, "answer": old["answer"] if p and p == old["next"] else None, "written": now()}
+            if new.get("finding"): m["finding"] = finding
             self._put_map(d, m)
             if p and p != old["next"] and self.marks(number)["finished"]: self.mark(number, finished=False)
         return d / "plan.md"
@@ -372,6 +375,7 @@ class Folder:
     @staticmethod
     def map_text(m):
         o = ["<!-- map: the script writes this part from map.json -->", "## Map", ""]
+        if m.get("finding"): o += [f"**The plan's question, so far (your AI's reading):** {m['finding']}", ""]
         for s, name in STATES.items():
             rs = [x for x in m["routes"] if x["state"] == s]
             if rs: o += [f"### {name}", ""] + [f"- {x['group']}: {x['name']}{' (next)' if x['next'] else ''}{' [' + ', '.join(x['ids']) + ']' if x['ids'] else ''}. {x['why']}{known_words(x)}" for x in rs] + [""]
@@ -381,6 +385,7 @@ class Folder:
             o += ["## Next experiment, proposed by your AI (not from DeepFind)", "", f"**{p['title']}**", "", p["what"], ""]
             for k in ("used", "rejected"): o += [f"- {k.capitalize()}: {z['id']}: {z['why']}" for z in p[k]]
             o += [f"- Fails if: {p['fails_if']}"]
+            if p.get("needs"): o += [f"- Cannot run until: {p['needs']}"]
             if m["answer"]: o += [f"- Your answer, {m['answer']['at']}: {ANSWERS[m['answer']['choice']]}" + (f": {m['answer']['note']}" if m["answer"]["note"] else "")]
         return "\n".join(o).rstrip("\n") + "\n<!-- end of map -->"
 

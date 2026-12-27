@@ -310,7 +310,7 @@ class Cards:
         plan = lambda n: next(p for p in s["plans"] if p["n"] == n)
         where = lambda d: "only here, not on DeepFind" if not d["deposit"] else f"on DeepFind as {d['deposit']['id']}, version {d['deposit']['version']}" + (", changed here since" if d["deposit"]["changed"] else "")
         if v == "plan":
-            p = plan(int(a)); R = p["map"]["routes"]; x = p["map"]["next"]; o += [f"# Plan {p['n']:03d}: {p['question']}", ""]; met = [r for r in R if r["state"] == "met"]
+            p = plan(int(a)); R = p["map"]["routes"]; x = p["map"]["next"]; o += [f"# Plan {p['n']:03d}: {p['question']}", ""] + ([f"So far, as your AI reads it: {p['map']['finding']}", ""] if p["map"].get("finding") else []); met = [r for r in R if r["state"] == "met"]
             if met:
                 o += [f"Congrats! {len(met)} of {len(R)} routes met the bar set before the run.", ""]
                 o += [f"- {r['name']}: {ff.KNOWN[k['status']]}. {k['note']}{' ' + k['link'] if k['link'] else ''}{' So this agrees with earlier work; it is not a new finding.' if k['status'] == 'reported' else ''}" for r in met for k in [r.get("known") or {"status": "not_checked", "note": "It may already be known.", "link": ""}]] + [""]
@@ -324,7 +324,7 @@ class Cards:
                 o += [f"## {g}", ""] + [f"- {r['name']}: {STATE_WORDS[r['state']]}{' (next)' if r['next'] else ''}. {r['why']}" + (f" [{', '.join(r['ids'])}]" if r["ids"] else "") for r in R if r["group"] == g] + [""]
             if not R: o += ["Your AI has not drawn this plan's map yet.", ""]
             if x:
-                o += [f"## Next experiment, proposed by your AI, not from DeepFind: {x['title']}", "", f"- What it does: {x['what']}"] + [f"- Record used: {z['id']}: {z['why']}" for z in x["used"]] + [f"- Rejected: {z['id']}: {z['why']}" for z in x["rejected"]] + [f"- Fails if: {x['fails_if']}"]
+                o += [f"## Next experiment, proposed by your AI, not from DeepFind: {x['title']}", "", f"- What it does: {x['what']}"] + [f"- Record used: {z['id']}: {z['why']}" for z in x["used"]] + [f"- Rejected: {z['id']}: {z['why']}" for z in x["rejected"]] + [f"- Fails if: {x['fails_if']}"] + ([f"- Cannot run until: {x['needs']}"] if x.get("needs") else [])
                 w = p["map"]["answer"]; o += [f"- Your answer: {ff.ANSWERS[w['choice']]}{': ' + w['note'] if w['note'] else ''}" if w else "- To answer, say: run it, change it (and how), or not this one", ""]
             D = {i: d for i, d in s["drafts"].items() if d["deposit"]}
             if D: o += ["## Already on DeepFind", ""] + [f"- {i}: {d['values']['summary']} ({where(d)})" for i, d in D.items()] + [""]
@@ -365,7 +365,8 @@ def title(F, start):
     """a name that tells one plan's page from another's (26 Dec 2026: every page was called DeepFind)"""
     v, _, a = start.partition("/")
     if v in ("plan", "dropped"):
-        q = ff.load(F.plan(int(a)) / "plan.json")["question"]; q = q if len(q) <= 60 else q[:59].rsplit(" ", 1)[0].rstrip(" ,;:(") + "…"
+        d = F.plan(int(a)); q = ff.load(d / "plan.json")["question"]      # 27 Dec 2026: a long question was cut in mid-sentence; its short name is whole
+        q = q if len(q) <= 60 else re.sub(r"^plan-\d+-", "", d.name).replace("-", " ")
         return f"DeepFind plan {int(a):03d}: {q}" if v == "plan" else f"DeepFind plan {int(a):03d}: ideas dropped"
     return {"draft": f"DeepFind failed attempt {a}", "add": "DeepFind: add a failed attempt", "notes": f"DeepFind: from notes {a}", "changed": "DeepFind: changed attempts"}[v]
 
