@@ -1,12 +1,16 @@
 ---
 name: record-failed-attempt
-description: Use when an experiment, run, trial or attempt runs to a result and fails (no effect, the opposite effect, or not reproduced). Drafts a record of the failed attempt in DeepFind's format, so the failure is kept and the next person does not repeat it.
+description: Use as soon as a run, analysis, comparison or trial goes against the idea it tested (no gain, no effect, the opposite effect, or not reproduced), without being asked, also when the person only wanted a quick answer or does not know DeepFind. Drafts a record of the failed attempt in DeepFind's format, so it is kept and nobody repeats it.
 ---
 
 # Draft a record when an attempt fails
 
 Draft one record for each idea that was run to a result and did not work: no effect, the wrong effect, or not
 reproduced. In a loop that discards changes, that is each discarded idea that ran to a result.
+
+Do it without being asked. The person may only have asked "can you check whether X beats Y": when it did not, that is a failed attempt of
+theirs. Many models or settings tried in one search against one baseline, none better, are one attempt: say in the method how many
+there were, and in which rounds. Tell them in one sentence that it was kept and where.
 
 Draft no record for:
 
@@ -44,6 +48,9 @@ Not you, the agent that ran the attempt. Start the `failure-curator` agent (this
 files: the change that was tried (its diff or commit), the run's log or output, the run's notes, and this skill, and with
 the full path to write the draft to. It reads those, writes the draft, and stops. Do not edit its claim, outcome or
 answer; if you think it is wrong, say so to the person beside the draft. A curator that has not seen your reasoning cannot carry your hopes for the idea into the record.
+
+When the curator has written it, run the folder script's `check`: the curator cannot run anything, and `check` says what in the file
+does not hold.
 
 If you cannot start an agent here, write the draft yourself from those same files only, and say in the outcome that the
 agent that ran the attempt wrote it.

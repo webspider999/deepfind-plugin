@@ -365,7 +365,8 @@ def title(F, start):
     """a name that tells one plan's page from another's (26 Dec 2026: every page was called DeepFind)"""
     v, _, a = start.partition("/")
     if v in ("plan", "dropped"):
-        q = ff.load(F.plan(int(a)) / "plan.json")["question"]; q = q if len(q) <= 60 else q[:59].rsplit(" ", 1)[0].rstrip(" ,;:(") + "…"
+        d = F.plan(int(a)); q = ff.load(d / "plan.json")["question"]      # 27 Dec 2026: a long question was cut in mid-sentence; its short name is whole
+        q = q if len(q) <= 60 else re.sub(r"^plan-\d+-", "", d.name).replace("-", " ")
         return f"DeepFind plan {int(a):03d}: {q}" if v == "plan" else f"DeepFind plan {int(a):03d}: ideas dropped"
     return {"draft": f"DeepFind failed attempt {a}", "add": "DeepFind: add a failed attempt", "notes": f"DeepFind: from notes {a}", "changed": "DeepFind: changed attempts"}[v]
 

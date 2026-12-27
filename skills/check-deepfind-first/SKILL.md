@@ -1,6 +1,6 @@
 ---
 name: check-deepfind-first
-description: Use before running an experiment, a training run, a trial or any attempt to test an idea, treatment or method, and before proposing one. Reads this project's own record of failed attempts, then DeepFind's records of failed attempts, reports every record that bears on the plan with its ID, and lets the agent propose the next experiment inside those limits.
+description: Use when someone asks to test, analyse, compare, model, tune or plan something in research, data analysis or machine learning, even in one casual sentence and without naming DeepFind, and when they ask whether an idea, treatment or method was tried, failed or is a known problem. Use it before running any experiment, training run or trial, and before proposing one. Reads this project's own failed attempts, then DeepFind's records, reports every record that bears on it with its ID, and keeps the plan, its results and the next experiment on one card.
 ---
 
 # Check before you try something, then plan the next
@@ -18,8 +18,21 @@ The `deepfind` connector in this plugin has four tools:
   matched: as the treatment tested, as one given beside it, as a condition, or as a tag.
 - `deepfind_get_record(id)`: one record in full, with any known problem DeepFind lists for it and, for a trial, its arms
   as the registry lists them.
-- `deepfind_read_field(field)`: every record in one field in one read, a line each. Fields so far: `alzheimers-disease`.
+- `deepfind_read_field(field)`: every record in one field in one read, a line each. A long list comes in parts: read them all.
+  Fields so far: `alzheimers-disease`, and `software-and-methods` (software, data analysis and machine learning: about 25 lines).
 - `deepfind_check_answer(answer)`: the hallucination checker; see "Before you report".
+
+## What the person asked for decides how much of this you do
+
+Most people have never heard of DeepFind and ask in one sentence. They do not have to name it, and you do not explain it to them.
+
+- **They asked a question** ("has this been tried?", "is this a known problem or folklore?", "is it worth writing up?"): read the
+  list of its field, or search; open what bears on it; then answer, with DeepFind's records beside the published papers. No folder, no
+  plan, no card.
+- **They asked you to run, test or compare something, or to plan a study:** everything below, without asking whether they want it. Say in one line
+  that you are checking what already failed. The plan and its card are made as you go, also for one quick run: that is where a result
+  that goes against their idea is kept.
+- **They asked for a plan of work on people, animals or in a lab:** the same, but nothing is run.
 
 ## When this plugin is out of date
 
@@ -57,7 +70,8 @@ deepfind/
 ```
 
 **A script keeps it in order. Never number, name, move or rename these yourself.** It is `scripts/deepfind_folder.py` in
-this skill's own folder; run it with Python 3 from anywhere in the project:
+this skill's own folder; run it with Python 3 from anywhere in the project, or with `--root <the project's folder>` each time where the shell
+goes back to another folder between commands:
 
 | Command | What it does |
 |---|---|
@@ -114,17 +128,19 @@ this skill's own folder; run it with Python 3 from anywhere in the project:
    where it is. The others stay out of this plan.
 2. **Name what you are about to test.** The treatment, method or intervention, and what it is tested on (a condition, a
    population, a dataset, a system). Write them as plain names.
-3. **Search DeepFind.** For a plan on Alzheimer's disease, first call `deepfind_read_field("alzheimers-disease")`, once at the
+3. **Search DeepFind.** If any part of the plan is data analysis, statistics, machine learning or software, first call
+   `deepfind_read_field("software-and-methods")`, once: it is short, and the words you use for a method are often not a record's
+   tags. For a plan on Alzheimer's disease, call `deepfind_read_field("alzheimers-disease")` too, every part, once at the
    start of the run: read the whole list, pick out the drugs you know to be of the type or target you plan to test (which drugs
    those are is your knowledge, not DeepFind's), and open their records. Call it again only in a new session. For any other
    field, and for a name the list does not show, call `deepfind_search` with the names together, then with each alone if the first lists nothing.
    Read the words it says it did not read: a record listed is listed for the other names only. Search every idea, also one that comes up during a run, under every name it goes by. A record is listed only
    when it holds every name read, so give one or two names at a time ("test set", "model selection"). The search covers the
-   trials and the software and machine-learning records alike: do not download DeepFind's library to look for more. Search
-   the way you will test it too, not only the idea: "test set", "model selection". A name as wide as "machine learning" lists records that do not bear on the plan. Each search puts a card in the person's chat,
+   trials and the software and machine-learning records alike: do not download DeepFind's library to look for more. Each search puts a card in the person's chat,
    so plan the names first and search each once: a name, never a topic word ("biomarker", "panel", "proteomics" are not names of a
    treatment, a condition or a method), and never a name the list of a field has already shown you.
-4. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it: the claim it tested, what it
+4. **Read every record that may bear on the plan** with `deepfind_get_record`, all of it (from the second one on, give
+   `rules_given: true`, if the tool has it: the rules come in short): the claim it tested, what it
    was tested on, the method, the outcome, how far it holds, whether it counts against its claim, its known problems
    and answer notes. Never judge a record from its first line or from the search listing.
 5. **Adopt or reject each record, in a table, before you propose anything.** One row per record that bears on the plan,
@@ -272,11 +288,12 @@ the plan's card opens it.
 - **In words.** Only when they ask for words, use a screen reader, or no card can open: add `--text` and show all of what it
   prints, in its order. They can answer in the chat, and you make the change.
 
-**What you say beside the card is short:** what the run found, in two or three sentences with its numbers. When there is a new
+**What you say is short, and their answer comes first:** open with "Answer:" and what the run found, in two or three sentences with its
+numbers, in plain words and with no record in it. When there is a new
 failed attempt, end on that: it is at the top of the card, waiting for them to read and check. Do not end on "Should I run it?"
 and offer no button or choice to run the next experiment in the chat: they answer that on the card, after the draft. Without a
 new failed attempt, end on what you wait for. The checked report on DeepFind's
-records comes before it. End there: the map, the draft and the proposal are on the card.
+records comes after the answer, and only the records that bear on the plan are in it. End there: the map, the draft and the proposal are on the card.
 
 If they answer a proposal in the chat, record it with the folder script's `answer <plan number> run|change|reject "<note>"`, only
 as they said it: the card tells new drafts from old ones by it. "Run it" is their go-ahead for that proposal alone, whichever
@@ -305,7 +322,8 @@ quotation marks.
 
 ## Before you report
 
-Send your report on the records, without your proposal, to `deepfind_check_answer`, the connector's hallucination checker, and
+Send your report on the records, without your proposal, to `deepfind_check_answer`, the connector's hallucination checker, with the
+person's question in `question`, and
 fix every problem it lists. Send the fixed report again, and give only a report it returns no problem for. Add nothing
 after the check but the short lines beside the card. Until then say nothing about DeepFind or the result: while the failed
 attempt is being written up, one line saying so is enough. The result, the report and the card come once, together. It checks by code: IDs, quotations, the parts' headings, claims about
