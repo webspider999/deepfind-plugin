@@ -573,6 +573,8 @@ def main(argv):
         if not p: raise Problem("this plan has no proposal to answer")
         F.answer(n, p["title"], a[1], a[2] if len(a) == 3 else ""); print("Noted."); return 0
     if cmd not in want or len(a) != want[cmd]: raise Problem(__doc__)
+    if cmd in ("list", "check", "answers") and not F.file.exists() and not (F.plans_dir.exists() and any(F.plans_dir.iterdir())):
+        print(f"No deepfind/ folder in {F.top.parent} yet: nothing was tried here before. That is no fault; start or new-plan makes it."); return 0   # 27 Dec 2026: apps show an exit code of 1 in red as "Failed"
     if cmd == "new-plan": print(F.new_plan(*a))
     elif cmd == "start":
         n, d = F.start(a[0]); print(f"plan {n:03d}\n{d}")
