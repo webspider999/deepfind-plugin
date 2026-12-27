@@ -79,14 +79,16 @@ Write one JSON object in DeepFind's format 0.1
       "transferability": "Only this dataset and this setting were tried."
     },
     "files_read": ["change.diff", "run.log", "result.json"],
-    "curator": "deepfind plugin 0.2.7"
+    "curator": "deepfind plugin 0.2.8"
   }
 }
 ```
 
 - `failure_type`: `null_result` (looked for an effect, found none), `opposite_result` (the effect went the other way, or
   it did harm), `failed_replication`, `failed_reproduction`, `stopped_early`, `method_dead_end` (the technique did not
-  work), `abandoned` (dropped before any real test).
+  work), `abandoned` (dropped before any real test). For a claim that one thing does as well as another, use `opposite_result`
+  when it was clearly worse, and `null_result` when the result could not tell.
+- `field`: one of Biology, Chemistry, Computer Science, Economics, Engineering, Environmental Science, Materials Science, Mathematics, Medicine, Neuroscience, Physics, Psychology, Other, the field of the question, not of the method.
 - `counts_against_claim`: `yes` when the claim was tested and the result is clearly against it, beyond the run-to-run
   noise you know of; `unclear` when the difference may be noise (one run, noise not measured) or you cannot tell; `no`
   when a study ended for a reason that does not bear on the claim (out of money, staff or participants). Use

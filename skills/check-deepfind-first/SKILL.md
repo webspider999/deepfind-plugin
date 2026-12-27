@@ -23,7 +23,7 @@ The `deepfind` connector in this plugin has four tools:
 
 ## When this plugin is out of date
 
-This is version 0.2.7 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.8 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -210,10 +210,13 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    - **rejected**: the IDs that seemed to bear on it and do not, and why;
    - what will count as failure, fixed now, before the run, and how many runs or seeds it takes to tell that from noise.
      Splitting the same samples again and again measures the luck of the split, not of the samples: for a gain on a dataset, plan
-     an interval over the samples too (resample them, say 10,000 times), and fix before the run what each outcome means:
+     an interval over the samples too (resample them, say 10,000 times). Where a model is fitted, refit it in each resample, and let that
+     interval decide: one that keeps the fitted models is too narrow, because it leaves out the luck of the fit. If refitting 10,000 times takes too long, refit
+     fewer times (200 at least) and say how many. Then fix before the run what each outcome means:
      the gain reaches the target and the whole interval is above 0: met, and if the interval also holds values below the target, say
      so in the route's `why` (the gain is real here, its size is not sure); the whole interval is below the target: failed; anything
      else, such as an interval that holds both 0 and the target: not settled.
+   - **needs**, only when it cannot run now: what is missing (a data file that could not be fetched, access). The card says so.
    A proposal must not repeat a route that is ruled out. If you think a ruled-out route deserves another look, say what is
    different this time in the record's own terms.
 3. **Put the map and the proposal in the plan** before anything runs: write them to a JSON file outside `deepfind/` and give
@@ -223,7 +226,10 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    `{"routes": [{"group": "Change the features", "name": "Standardise each feature", "state": "met | check_done | open | unexplored | tried
    | ruled_out", "ids": ["DRAFT-... or DF..."], "why": "one or two sentences, with numbers", "next": true,
    "known": only on a met route}], "next": {"title":
-   "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "..."}}`
+   "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "...", "needs": "only when it cannot run yet"}, "finding": "after a run"}`
+
+   `finding` answers the plan's own question as far as the runs go, in one or two sentences with the numbers and what they do not show
+   ("No, in these 333 people: ..."). Leave it out until something ran.
 
    After each run, give it again with what happened: it met its bar
    (mark it so, with the numbers and `known`, and congratulate the person), it failed (its draft ID, once the curator has written the draft), or it was fact-finding (`check_done`). Then update the map.
