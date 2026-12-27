@@ -32,7 +32,7 @@ Most people have never heard of DeepFind and ask in one sentence. They do not ha
   "Answer:" and what the papers and your own knowledge say, each paper with its link; the records come after it. For a question you need
   only this, steps 3, 4 and 6 of "Before each experiment", and "How to say what a record says"; skip the rest of this file.
 - **They asked you to run, test or compare something, or to plan a study:** everything below, without asking whether they want it. Say in one line
-  that you are checking what already failed. The plan and its card are made as you go, also for one quick run: that is where a result
+  that you are checking what already failed. A one-line request gets a light pass: one plan, one draft, one card, the whole of it in a few minutes. The plan and its card are made as you go, also for one quick run: that is where a result
   that goes against their idea is kept.
 - **They asked for a plan of work on people, animals or in a lab:** the same, but nothing is run.
 
@@ -236,6 +236,10 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
      so in the route's `why` (the gain is real here, its size is not sure); the whole interval is below the target: failed; anything
      else, such as an interval that holds both 0 and the target: not settled.
    - **needs**, only when it cannot run now: what is missing (a data file that could not be fetched, access). The card says so.
+   - **When they gave no target** ("does X beat Y?"): the question is whether there is any gain. Name the smallest gain that would matter to
+     them, say it is your choice, and put it in the route's name ("... by 1 point or more"): ruled out then means that much, not any gain. The
+     answer says both: what is left out, and whether a smaller gain still fits the interval.
+   When the runs answered the question and nothing left is worth the person's time, give no proposal (`"next": null`) and say it is answered.
    A proposal must not repeat a route that is ruled out. If you think a ruled-out route deserves another look, say what is
    different this time in the record's own terms.
 3. **Put the map and the proposal in the plan** before anything runs: write them to a JSON file outside `deepfind/` and give
@@ -328,7 +332,8 @@ quotation marks.
 Send your report on the records, without your proposal, to `deepfind_check_answer`, the connector's hallucination checker, with the
 person's question in `question`, and
 fix every problem it lists. Send the fixed report again, and give only a report it returns no problem for. Add nothing
-after the check but the short lines beside the card. Until then say nothing about DeepFind or the result: while the failed
+after the check but one or two lines: that the failed attempt was kept and waits for their check, and where the card is. The rest (who wrote
+it, submitting, committing the folder) is on the card or said only when they ask. Until then say nothing about DeepFind or the result: while the failed
 attempt is being written up, one line saying so is enough. The result, the report and the card come once, together. It checks by code: IDs, quotations, the parts' headings, claims about
 what DeepFind holds, sizes no record gives, suggested routes, targets or drug classes in your reading that no record
 names. It cannot find a statement that is wrong in meaning; read against the records for that.
