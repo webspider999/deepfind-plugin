@@ -77,7 +77,7 @@ goes back to another folder between commands:
 
 | Command | What it does |
 |---|---|
-| `check` | Says what is missing, renamed, out of place or unreadable. Run it first, every time. |
+| `check` | Says what is missing, renamed, out of place or unreadable. Run it first, every time; before the first plan it says there is no folder yet, which is no fault. |
 | `set-map <plan number> <file.json>` | Puts the plan's map and next experiment in its folder; see "The next experiment". |
 | `records <plan number> <file.json>` | Notes in `from-deepfind.md` the records used and rejected; see step 5. |
 | `drop <plan number> <file.json>` | Logs an idea a DeepFind record rules out; see step 7. |
@@ -229,8 +229,9 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
    - what will count as failure, fixed now, before the run, and how many runs or seeds it takes to tell that from noise.
      Splitting the same samples again and again measures the luck of the split, not of the samples: for a gain on a dataset, plan
      an interval over the samples too (resample them, say 10,000 times). Where a model is fitted, refit it in each resample, and let that
-     interval decide: one that keeps the fitted models is too narrow, because it leaves out the luck of the fit. If refitting 10,000 times takes too long, refit
-     fewer times and say how many. When the person asked in one line, keep the whole run to about five minutes: time one fit first, then cut the
+     interval decide: one that keeps the fitted models is too narrow, because it leaves out the luck of the fit. All copies of one sample go in the same fold: apart, the model is scored on
+     people it was fitted on. If refitting 10,000 times takes too long, refit
+     fewer times and say how many. When the person asked in one line, keep the whole run to about five minutes: time one refit as it will run, leave half the time as a margin, then cut the
      repeats of the splits to one and the refits to what fits (100 give a rough interval: call it rough), and offer the longer run. Then fix before the run what each outcome means:
      the gain reaches the target and the whole interval is above 0: met, and if the interval also holds values below the target, say
      so in the route's `why` (the gain is real here, its size is not sure); the whole interval is below the target: failed; anything
