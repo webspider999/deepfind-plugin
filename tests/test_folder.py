@@ -141,3 +141,9 @@ def test_a_mistake_in_start_makes_nothing_and_spends_no_number(F, tmp_path, bad)
 def test_start_names_earlier_failed_attempts_and_stops_on_a_damaged_folder(F, tmp_path):
     a = F.new_plan("q", "a"); i, _ = draft(F, 1); assert i in start(F, tmp_path).stdout
     a.rename(a.with_name("my plan")); r = start(F, tmp_path); assert r.returncode and "tell the person" in r.stderr and F.project()["last_plan"] == 2
+
+def test_no_folder_yet_is_no_failure(F, tmp_path):
+    """27 Dec 2026, two live chats: the first step stood in red as "Failed" because nothing had been tried yet"""
+    for c in ("list", "check", "answers"):
+        r = run(F.top.parent, c); assert r.returncode == 0 and "No deepfind/ folder" in r.stdout and not F.top.exists()
+    F.new_plan("q", "a"); F.file.unlink(); assert run(F.top.parent, "check").returncode
