@@ -4,6 +4,7 @@
     deepfind_folder.py start <file.json>                      plan, records and map in one call, for a one-line request
     deepfind_folder.py new-plan "<question>" <short-slug>     make the next plan's folder; prints its path
     deepfind_folder.py new-draft <plan number> <short-slug>   prints the file path for a new failed attempt
+    deepfind_folder.py bring-in <plan number> <file.json>     a draft from another chat, a file or a doc, so its card can be shown
     deepfind_folder.py set-map <plan number> <file.json>      put the plan's map and next experiment in its folder
     deepfind_folder.py records <plan number> <file.json>      note the records used and rejected for the plan in from-deepfind.md
     deepfind_folder.py drop <plan number> <file.json>         log an idea that a DeepFind record rules out
@@ -224,6 +225,22 @@ class Folder:
         while True:
             i = f"DRAFT-{dt.date.today():%Y%m%d}-{secrets.token_hex(3)}"
             if i not in have: self.mark(number, written=i); return i, d / f"{i}-{slug(name)}.json"
+
+    def bring_in(self, number, path):
+        """copies a draft written elsewhere into a plan as it stands; one that is here already is not copied twice"""
+        x = load(Path(path)); d = self.plan(number)
+        if not isinstance(x, dict) or not all(isinstance(x.get(k), str) and x[k].strip() for k in ("summary", "claim")):
+            raise Problem("that file is not one failed attempt in DeepFind's format: it needs at least a summary and a claim")
+        if x.get("id"): raise Problem(f"that is the record {x['id']}, not a draft: open it with deepfind_get_record")
+        m = DRAFT.match(Path(path).name)
+        with only_one(self.top):
+            for i, f, w in self.drafts():
+                if content(f) == content(Path(path)): return i, f, True
+                if m and i == m[1]: raise Problem(f"{i} is already in {w} with other words; ask the person which one is right")
+            if m: i, f = m[1], d / "failed-attempts" / Path(path).name; self.mark(number, written=i)
+            else: i, f = self.new_draft(number, x["claim"])
+            save(f, x)
+        return i, f, False
 
     # what the card needs to tell new from old: when each draft was made, when the person last answered, whether they are done
     def marks(self, number):
@@ -567,7 +584,7 @@ def main(argv):
         k = argv.index("--root"); root = argv[k + 1]; argv = argv[:k] + argv[k + 2:]
     if not argv: raise Problem(__doc__)
     F = Folder(find_root(root)); cmd, a = argv[0], argv[1:]
-    want = {"start": 1, "new-plan": 2, "new-draft": 2, "set-map": 2, "records": 2, "drop": 2, "found": 2, "keep-notes": 1, "finish": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
+    want = {"start": 1, "new-plan": 2, "new-draft": 2, "bring-in": 2, "set-map": 2, "records": 2, "drop": 2, "found": 2, "keep-notes": 1, "finish": 1, "answers": 0, "list": 0, "check": 0, "use-project": 1, "deposited": 3}
     if cmd == "answer" and len(a) in (2, 3) and a[0].isdigit():
         n = int(a[0]); p = F.read_map(F.plan(n))["next"]
         if not p: raise Problem("this plan has no proposal to answer")
@@ -585,6 +602,10 @@ def main(argv):
         if not a[0].isdigit(): raise Problem("give the plan's number")
         with only_one(F.top): i, f = F.new_draft(int(a[0]), a[1])
         print(f"{i}\n{f}\nNext: the failure-curator writes this file. Only then can set-map use this ID.")
+    elif cmd == "bring-in":
+        if not a[0].isdigit(): raise Problem("give the plan's number")
+        i, f, had = F.bring_in(int(a[0]), a[1])
+        print(f"{i}\n{f}\n" + ("It was here already. " if had else "") + f"Next: show it as its card (deepfind_cards.py draft {i}), never as code.")
     elif cmd in ("set-map", "drop", "records"):
         if not a[0].isdigit(): raise Problem("give the plan's number")
         print({"set-map": F.set_map, "drop": F.drop, "records": F.records}[cmd](int(a[0]), a[1]))

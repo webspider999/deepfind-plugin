@@ -74,7 +74,7 @@ checking what already failed, then nothing until the answer.
 
 ## When this plugin is out of date
 
-This is version 0.2.10 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.11 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -124,6 +124,7 @@ goes back to another folder between commands:
 | `keep-notes <file>` | Keeps notes the person gave you in the chat, and prints their notes ID. |
 | `list` | Every plan, and every failed attempt with its ID, its file, and whether it is on DeepFind. |
 | `new-plan "<question>" <short-slug>` | Makes the next plan's folder. Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
+| `bring-in <plan number> <file.json>` | Takes in a failed attempt written elsewhere (another chat, a file, a document), so its card can be shown. |
 | `new-draft <plan number> <short-slug>` | Gives a new failed attempt its ID and its file's path. `set-map` takes the ID only once the curator has written the file. |
 | `use-project <path>` | Brings in every failed attempt from every plan of an earlier project. |
 | `deposited <draft ID> <DeepFind ID> <version>` | Notes that the person submitted a draft. |
@@ -309,8 +310,8 @@ attempt in it (told to run on your own, show it once, at the end), and before a 
 
 `scripts/deepfind_cards.py` in this skill's folder draws it, run with Python 3. The view is almost always `plan <number>`: the new
 failed attempts to check at the top, the map, the next experiment, and a way into each draft. The other views are
-`draft <draft ID>`, `dropped <plan number>`, `add`, `notes <notes ID>` and `changed`. Never make a page of its own for one draft:
-the plan's card opens it.
+`draft <draft ID>`, `dropped <plan number>`, `add`, `notes <notes ID>` and `changed`. After a run, show the plan's card, which opens
+each draft. The `draft` view alone is for when they ask for one draft.
 
 - **On their own computer: the live card.** Run the view alone, not in the background: it opens the card in their
   browser, prints its link and ends, while the card runs on by itself. It reads their own files and sends nothing anywhere. Give
@@ -350,9 +351,12 @@ your failed attempts. It helps the world and the research community, and all rig
 yet: say so once, and never ask them to submit. Stop there: do not list a draft's answers in the chat, do
 not say which you would pick, and do not argue with their being done. Do not ask again if they say no.
 
-**When they ask to see a failed attempt of theirs,** by its draft ID, its plan or in their own words, find it with the
-script's `list`, open its file and show all of it in plain words, one part at a time, with its draft ID, its plan and whether
-it is on DeepFind. The plan's card opens it too. Do not show it as code unless they ask. It is their own file: showing it sends nothing to DeepFind.
+**A failed attempt is always shown as its card,** in any chat and any project, also when you wrote it outside this skill, by
+request, or are about to hand it over: never send its JSON file, paste it or quote it as code, unless they ask for the file itself.
+When they ask to see one of theirs, by its draft ID, its plan or in their own words, find it with the script's `list` and show
+`deepfind_cards.py draft <draft ID>`, live or as a page. One that is not in this project's folder (from another chat, a file, a
+project's documents) comes in first: `bring-in <plan number> <file.json>`, after `new-plan` if no plan fits, then its card. Showing it
+sends nothing to DeepFind. In words only when they ask for words or no card can open.
 
 **When they ask to submit failed attempts,** one, several or every one in the plan, show which are not on DeepFind yet (the
 script's `list`), and for each whether they have checked its four judgement calls: whether it counts against the claim, the

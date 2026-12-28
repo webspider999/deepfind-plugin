@@ -147,3 +147,21 @@ def test_no_folder_yet_is_no_failure(F, tmp_path):
     for c in ("list", "check", "answers"):
         r = run(F.top.parent, c); assert r.returncode == 0 and "No deepfind/ folder" in r.stdout and not F.top.exists()
     F.new_plan("q", "a"); F.file.unlink(); assert run(F.top.parent, "check").returncode
+
+def test_a_draft_from_another_chat_comes_in_and_opens_as_its_card(F, tmp_path):
+    """28 Dec 2026: a draft written outside the folder was handed to the person as raw JSON; nothing could show it as a card"""
+    F.new_plan("q", "a"); f = tmp_path / "from chat.json"; f.write_text(json.dumps({**D, "claim": "X lowers Y", "outcome": {"description": "it did not"}}))
+    r = run(F.top.parent, "bring-in", "1", str(f)); i = r.stdout.split()[0]
+    assert r.returncode == 0 and m.DRAFT_ID.match(i) and "never as code" in r.stdout and F.check() == []
+    page = tmp_path / "card.html"; cards = S.with_name("deepfind_cards.py")
+    q = subprocess.run([sys.executable, str(cards), "draft", i, "--root", str(F.top.parent), "--page", str(page)], capture_output=True, text=True)
+    assert q.returncode == 0 and "X lowers Y" in page.read_text(encoding="utf-8")
+    again = run(F.top.parent, "bring-in", "1", str(f)); assert i in again.stdout and "already" in again.stdout and len(F.drafts()) == 1
+
+def test_bring_in_keeps_a_draft_id_and_refuses_what_is_no_draft(F, tmp_path):
+    F.new_plan("q", "a"); f = tmp_path / "DRAFT-20261228-abc123-x.json"; f.write_text(json.dumps(D))
+    assert run(F.top.parent, "bring-in", "1", str(f)).stdout.startswith("DRAFT-20261228-abc123")
+    f.write_text(json.dumps({**D, "claim": "other"})); r = run(F.top.parent, "bring-in", "1", str(f)); assert r.returncode and "which one is right" in r.stderr
+    for bad in ([], {"summary": "s"}, {**D, "claim": ""}, {**D, "id": "DF000000000389"}):
+        g = tmp_path / "bad.json"; g.write_text(json.dumps(bad)); r = run(F.top.parent, "bring-in", "1", str(g))
+        assert r.returncode and "Traceback" not in r.stderr and len(F.drafts()) == 1
