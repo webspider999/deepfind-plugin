@@ -86,7 +86,7 @@ Write one JSON object in DeepFind's format 0.1
       "transferability": "Only this dataset and this setting were tried."
     },
     "files_read": ["change.diff", "run.log", "result.json"],
-    "curator": "deepfind plugin 0.2.10"
+    "curator": "deepfind plugin 0.2.11"
   }
 }
 ```
@@ -140,6 +140,8 @@ Put the failed attempt on the plan's map (the check-deepfind-first skill says ho
 asking. The new attempt is at its top, marked new, for the person to read and check (submitting is not open yet). Do not write the draft out in the
 chat, and do not make a page of its own for it. Say in one or two sentences that a new failed attempt is waiting for their check:
 their own AI agent wrote it from the run's files, and DeepFind has not seen or checked it.
+
+Never hand over the draft's JSON, as a file or in the chat, unless they ask for the file: the card is the draft.
 
 If they ask for it in words, put this above it, with the curator's model named as it names itself:
 
