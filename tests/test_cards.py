@@ -245,3 +245,14 @@ def test_a_first_time_researcher_is_enough_to_start_it(F):
     for w in ("without naming DeepFind", "is a known problem", "software-and-methods", "No folder, no plan, no card", "All copies of one sample go in the same fold", "About five minutes in all", "Write two files, then run both in one command", 'open with "Answer:"'): assert w in k, w
     for w in ("without being asked", "none better, are one attempt", "run the folder script's `check`"): assert w in r, w
     for t in (k, r): assert len(t.split("description: ")[1].split(" --- ")[0]) < 1024
+
+def test_no_field_of_a_draft_is_left_out_of_its_card(F, tmp_path):
+    """Web, 28 Dec 2026: the card dropped the sample size, the links, the date, who ran it and where the result would not carry over"""
+    i, f = F.new_draft(1, "a"); d = template(); d["conditions"] = ["one", "two"]; d["made_up"] = {"deep": [{"x": "zzz"}], "empty": ""}; f.write_text(json.dumps(d))
+    v = dc.Cards(tmp_path / "p").state()["drafts"][i]; words = json.dumps(v, ensure_ascii=False)
+    def leaves(x):
+        if isinstance(x, dict): return [z for y in x.values() for z in leaves(y)]
+        if isinstance(x, list): return [z for y in x for z in leaves(y)]
+        return [str(x)] if x not in ("", None) else []
+    for z in leaves({**d, "outcome": {}}): assert json.dumps(z, ensure_ascii=False)[1:-1] in words, z
+    assert v["rest"][0][0] == "Does not apply when" and ["Sample size", "150"] in v["rest"] and ["Conditions", "one, two"] in v["rest"]
