@@ -62,7 +62,7 @@ class Problem(Exception):
 def known_words(r):
     """what a met route's line says about earlier work; a map from before 0.2.6 says nothing, so it was not checked"""
     if r["state"] != "met" or "known" not in r: return ""
-    k = r["known"]; return f" {KNOWN[k['status']]}: {k['note']}" + (f" ({k['link']})" if k["link"] else "")
+    k = r["known"]; return (f" Only just: {r['only_just']}" if r.get("only_just") else "") + f" {KNOWN[k['status']]}: {k['note']}" + (f" ({k['link']})" if k["link"] else "")
 
 
 def now():
@@ -371,7 +371,7 @@ class Folder:
         if set(new) - {"routes", "next", "finding"} or not isinstance(new.get("routes"), list) or not new["routes"]: raise Problem("the map needs routes (a list) and next (the proposal, or null), may have finding (one or two sentences), and nothing else")
         for k, x in enumerate(new["routes"], 1):
             w = f"route {k}"
-            if not isinstance(x, dict) or set(x) - {"group", "name", "state", "ids", "why", "next", "known"}: raise Problem(f"{w}: only group, name, state, ids, why, next and known")
+            if not isinstance(x, dict) or set(x) - {"group", "name", "state", "ids", "why", "next", "known", "only_just"}: raise Problem(f"{w}: only group, name, state, ids, why, next, known and only_just")
             y = {"group": text(x, "group", w, most=120), "name": text(x, "name", w, most=200), "state": x.get("state"), "ids": x.get("ids", []), "why": text(x, "why", w, most=600), "next": x.get("next", False)}
             if y["state"] not in STATES: raise Problem(f"{w}: state is one of {', '.join(STATES)}")
             mine = self.ids(y["ids"], w)
@@ -382,6 +382,9 @@ class Folder:
             if y["state"] in ("met", "check_done") and not re.search(r"\d", y["why"]): raise Problem(f"{w}: say the numbers " + ("that met the bar" if y["state"] == "met" else "the run found"))
             if y["state"] == "met": y["known"] = self.known(x.get("known"), w)
             elif "known" in x: raise Problem(f"{w}: known is only for a route that met its bar")
+            if x.get("only_just"):          # nobody is congratulated on a result that another fair choice undoes (29 Dec 2026)
+                if y["state"] != "met": raise Problem(f"{w}: only_just is only for a route that met its bar")
+                y["only_just"] = text(x, "only_just", w, most=300)
             if y["next"] is not False:
                 if y["next"] is not True or y["state"] not in ("open", "unexplored", "tried"): raise Problem(f"{w}: next is true or false, and never on a route that is ruled out, met its bar or is fact-finding already done")
                 nexts += 1

@@ -74,7 +74,7 @@ checking what already failed, then nothing until the answer.
 
 ## When this plugin is out of date
 
-This is version 0.2.12 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.13 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -247,6 +247,9 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
      `{"status": "reported | not_found | not_checked", "note": "who reported what, in one or two sentences", "link": "https://..."}`.
      `reported` needs a link to a paper you opened. `not_found` says what you searched; it never means new. Use `not_checked` only
      when you could not search. Never call a result a discovery, new or the first.
+     **When it only just met it,** give `only_just` too: one sentence on what would undo it (the interval's edge lies on the bar, or
+     one other fair way of doing the same step misses it), with that number. The card then says "only just met its bar" and
+     congratulates nobody. Look for this before you mark any route met.
    - **Fact-finding, not an attempt** (`check_done`): a run that only gathers facts, and tries no way of reaching the goal: which samples are missed, how
      noisy the score is, whether the data can show the target. Give what it found, in numbers, whichever way it came out. It is
      never "met", it is no failed attempt and gets no draft, and nobody is congratulated on it. A check of a route that met its bar (a
@@ -286,7 +289,7 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
 
    `{"routes": [{"group": "Change the features", "name": "Standardise each feature", "state": "met | check_done | open | unexplored | tried
    | ruled_out", "ids": ["DRAFT-... or DF..."], "why": "one or two sentences, with numbers", "next": true,
-   "known": only on a met route}], "next": {"title":
+   "known": only on a met route, "only_just": only on a met route that another fair choice would undo}], "next": {"title":
    "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "...", "needs": "only when it cannot run yet"}, "finding": "after a run"}`
 
    `finding` answers the plan's own question as far as the runs go, in one or two sentences with the numbers and what they do not show
