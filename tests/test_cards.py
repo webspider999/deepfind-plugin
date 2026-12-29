@@ -195,6 +195,15 @@ def test_a_route_that_met_its_bar_says_whether_that_is_already_known(F, tmp_path
     give(F, tmp_path, {"routes": [{**MET, "known": REP}], "next": None}); w = dc.Cards(F.top.parent).words("plan/1")
     assert "Already reported by others" in w and "not a new finding" in w and REP["link"] in w and REP["link"] in (F.plan(1) / "plan.md").read_text() and F.check() == []
 
+def test_a_route_that_only_just_met_its_bar_is_not_congratulated(F, tmp_path):
+    """29 Dec 2026: a repeat whose interval began at 1.002, and which one other fair choice undid, was shown with "Congrats!\""""
+    why = "The interval begins at 1.002; one other fair way of setting the low score gives 0.95."
+    with pytest.raises(ff.Problem, match="only_just is only"): give(F, tmp_path, {"routes": [{**ROUTE, "only_just": why}], "next": None})
+    give(F, tmp_path, {"routes": [{**MET, "known": REP, "only_just": why}], "next": None}); w = dc.Cards(F.top.parent).words("plan/1")
+    assert "Congrats" not in w and "only just met its bar" in w and why in w and why in (F.plan(1) / "plan.md").read_text() and F.check() == []
+    give(F, tmp_path, {"routes": [{**MET, "known": REP, "only_just": why}, {**MET, "name": "Another", "known": REP}], "next": None})
+    assert "Congrats! 1 of 2 routes" in dc.Cards(F.top.parent).words("plan/1")
+
 def test_a_met_route_from_an_older_map_says_it_was_not_checked(F, tmp_path):
     d = F.plan(1); F._put_map(d, {"routes": [{**MET, "next": False}], "next": None, "answer": None}); assert F.check() == []
     w = dc.Cards(F.top.parent).words("plan/1"); assert "Not checked against published work" in w and "not a new finding" not in w
