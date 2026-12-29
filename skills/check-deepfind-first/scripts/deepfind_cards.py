@@ -60,6 +60,31 @@ def split(d):
             "failure_layer": m[1] if m else "", "transferability": g("transferability", "scope")}
 
 
+SHOWN = {"summary", "claim", "tested_on.description", "method.description", "outcome.description", "counts_against_claim", "failure_type",
+         "transferability.scope", "draft.why", "draft.checked", "draft.files_read", "draft.curator"}      # drawn in a place of their own
+REST = {"transferability.does_not_apply_when": "Does not apply when", "tested_on.sample_size": "Sample size", "tested_on.sample_unit": "Counted in",
+        "dates.result": "Date of the result", "field": "Field", "performed_by": "Who ran it", "origin": "Where it comes from",
+        "links.tested_work": "Work it tested", "links.data": "Data", "links.code": "Code", "depositor.kind": "Kind of depositor",
+        "depositor.name": "Depositor", "depositor.id": "Depositor's name or model", "format_version": "Format version"}
+
+
+def rest(d):
+    """Everything the draft holds that the card shows nowhere else, as [name, value]: no field is ever left out without a word."""
+    out = []
+
+    def walk(x, p):
+        if p in SHOWN: return
+        if isinstance(x, dict) and x:
+            for k, y in x.items(): walk(y, f"{p}.{k}" if p else str(k))
+        elif isinstance(x, list) and any(isinstance(y, (dict, list)) for y in x):
+            for n, y in enumerate(x, 1): walk(y, f"{p} {n}")
+        elif x not in (None, "", [], {}):
+            out.append((p, ", ".join(map(str, x)) if isinstance(x, list) else x if isinstance(x, str) else json.dumps(x, ensure_ascii=False)))
+    walk(d, ""); order = list(REST)
+    out.sort(key=lambda z: order.index(z[0]) if z[0] in REST else len(order))
+    return [[REST.get(p) or p.replace(".", ", ").replace("_", " ").capitalize(), v] for p, v in out]
+
+
 def join(d, v):
     """Puts the card's values back. Every other field of the draft stays as it was."""
     d = json.loads(json.dumps(d)); old = split(d)
@@ -110,7 +135,7 @@ class Cards:
                 "values": v, "ticks": {k: True for k in CALLS if v[k] and ticks.get(k) == v[k]}, "why": {k: str(why.get(k) or "") for k in CALLS},
                 "limit": str((d.get("transferability") or {}).get("does_not_apply_when") or ""), "deposit": out,
                 "by": "you" if (d.get("depositor") or {}).get("kind") == "person" else str((d.get("depositor") or {}).get("id") or "an AI agent"),
-                "files_read": [str(z) for z in files] if isinstance(files, list) else [], "curator": str(x.get("curator") or "")}
+                "files_read": [str(z) for z in files] if isinstance(files, list) else [], "curator": str(x.get("curator") or ""), "rest": rest(d)}
 
     def state(self):
         F = self.F; dep = F.deposits(); drafts, unreadable = {}, []
@@ -334,6 +359,7 @@ class Cards:
                 f"{d['where'].capitalize()}, {where(d)}.", "", f"In one line: {V['summary']}", "", f"## Four judgement calls to check ({len(d['ticks'])} of 4 checked)", ""]
             for k in CALLS: o += [f"- {C[k][0]} {name(k, V[k])}. {'Reason: ' + d['why'][k] if d['why'][k] else 'No reason was given.'} {'You checked this.' if k in d['ticks'] else 'Not checked yet.'}"]
             o += [""] + [f"{t}: {V[k] or 'not filled in'}" for k, t in (("claim", "Claim it tested"), ("tested_on", "Tested on"), ("method", "What was done"), ("outcome", "What happened"), ("reproducibility", "How often it was seen"))]
+            if d["rest"]: o += ["", "## Everything else in the draft", ""] + [f"- {k}: {x}" for k, x in d["rest"]]
             o += ["", "Files it was written from: " + (", ".join(d["files_read"]) or "not listed"), "", "To change or check any of it, say which and how."]
         elif v == "dropped":
             o += [f"# Ideas dropped in plan {int(a):03d}", ""]
