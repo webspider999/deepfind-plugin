@@ -8,6 +8,9 @@ description: Use as soon as a run, analysis, comparison or trial goes against th
 Draft one record for each idea that was run to a result and did not work: no effect, the wrong effect, or not
 reproduced. In a loop that discards changes, that is each discarded idea that ran to a result.
 
+**One run can test several ideas.** Three traits, drugs or groups that each get their own answer are three drafts and three routes on the map, also when one
+script ran them together. In one draft, one "can't tell" makes the whole record `unclear` and hides the clear "no" beside it.
+
 Do it without being asked. The person may only have asked "can you check whether X beats Y": when it did not, that is a failed attempt of
 theirs. Many models or settings tried in one search against one baseline, none better, are one attempt: say in the method how many
 there were, and in which rounds. Tell them in one sentence that it was kept and where.
@@ -53,8 +56,9 @@ answer; if you think it is wrong, say so to the person beside the draft. A curat
 When the curator has written it, run the folder script's `check`: the curator cannot run anything, and `check` says what in the file
 does not hold.
 
-If you cannot start an agent here, write the draft yourself from those same files only, and say in the outcome that the
-agent that ran the attempt wrote it.
+If you cannot start an agent here, or the app you run in lets you start one only when the person asks, write the draft yourself from those same files only,
+and say in the outcome that the agent that ran the attempt wrote it. Then tell the person in one line that a separate agent can write it instead if they
+say so: it has not seen your reasoning, and may answer differently.
 
 ## Write the draft
 
@@ -87,7 +91,7 @@ Write one JSON object in DeepFind's format 0.1
       "transferability": "Only this dataset and this setting were tried."
     },
     "files_read": ["change.diff", "run.log", "result.json"],
-    "curator": "deepfind plugin 0.2.16"
+    "curator": "deepfind plugin 0.2.17"
   }
 }
 ```
@@ -104,6 +108,8 @@ Write one JSON object in DeepFind's format 0.1
   Noise is counted over the samples, not over repeated splits or seeds on the same samples: 100 repeats of cross-validation
   on 150 flowers are still 150 flowers. `yes` needs an interval over the samples that leaves the claimed effect out. If it holds
   the claimed effect, or was not measured, write `unclear` and say which.
+  A "no" that turns into "can't tell" in a check planned before the run, or with one fair change in what is counted, is `unclear`: say in the outcome how narrow
+  it is and what flips it.
 - `transferability.scope`: `broad`, `setup_bound` (tied to this setup: model, dose, protocol, software), `sample_bound`
   (tied to this sample or dataset) or `unknown`. When only one dataset and one setup were tried, both hold: choose
   `sample_bound`, and name the setup in `does_not_apply_when`, so that attempts of one plan are labelled alike.

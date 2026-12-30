@@ -62,7 +62,7 @@ checking what already failed, then nothing until the answer.
    A trap in the method (choosing a model on the test set, accuracy where one class is rare) bears on the run only when this run could fall into it:
    avoid it, and open the record only if you will cite it. None bears on it: go on. If one shows the same idea already failed under the same setup, stop and do step 7 of "Before each experiment".
 3. **Write two files, then run both in one command:** `start`, `&&`, the test. So the test is fixed before it runs.
-   - The plan, for the script's `start`: `{"question": "...", "name": "short-slug", "records": [...], "map": {...}}`, with `records` as in
+   - The plan, for the script's `start`: `{"question": "...", "name": "three-to-six-plain-words", "records": [...], "map": {...}}`, with `records` as in
      step 5 of "Before each experiment" (`[]` for none) and `map` as in step 3 of "The next experiment": one route, open and
      next, the proposal, and in `fails_if` what each outcome means. No target given: name the smallest gain that matters, as your choice.
    - The test, as one script that writes `result.json` and prints it. Compare on the same folds, all copies of one sample in one
@@ -91,7 +91,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.16 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.17 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -140,7 +140,7 @@ goes back to another folder between commands:
 | `finish <plan number>` | Notes that the person is done with the plan; its card then asks for the failed attempts. |
 | `keep-notes <file>` | Keeps notes the person gave you in the chat, and prints their notes ID. |
 | `list` | Every plan, and every failed attempt with its ID, its file, and whether it is on DeepFind. |
-| `new-plan "<question>" <short-slug>` | Makes the next plan's folder. Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
+| `new-plan "<question>" <three-to-six-plain-words>` | Makes the next plan's folder. The name is the card's title when the question is long: whole words a stranger understands ("cholesterol-genes-and-alzheimers", not "mr-ldl-t2d"). Plans are numbered 001, 002, ... in the order they are made; a number is never changed or used again. |
 | `bring-in <plan number> <file.json>` | Takes in a failed attempt written elsewhere (another chat, a file, a document), so its card can be shown. |
 | `new-draft <plan number> <short-slug>` | Gives a new failed attempt its ID and its file's path. `set-map` takes the ID only once the curator has written the file. |
 | `use-project <path>` | Brings in every failed attempt from every plan of an earlier project. |

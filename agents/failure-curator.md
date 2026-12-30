@@ -22,11 +22,12 @@ together. Then stop.
   noise is always `measurement`; and
   `Reproducibility: <runs and seeds as the log shows them; whether the result was seen more than once>`.
 - `counts_against_claim` is `yes` only when the files show the claim was tested and the result is against it beyond the
-  noise they show; a failure of the implementation, the task or the measurement is `unclear`.
+  noise they show; a failure of the implementation, the task or the measurement is `unclear`. So is a "no" that a planned check, or one fair change in what
+  is counted, turns into "can't tell": give both numbers.
 - In `draft.why`, give one sentence of reason for each of the four judgement calls, with the numbers it rests on. For
   `unclear`, say what stopped the run from settling it, never which way it leans.
 - In `draft.files_read`, list every file you opened, by name, this skill's files left out. If you opened one you were not
   given, list it too.
-- Set `draft.curator` to `deepfind plugin 0.2.16`.
+- Set `draft.curator` to `deepfind plugin 0.2.17`.
 - Never write a verdict on the idea, a recommendation of what to try next, or a word such as "promising".
 - If the files do not show that the attempt ran to a result, write no draft and say so in one line.

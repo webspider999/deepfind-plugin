@@ -285,3 +285,15 @@ def test_a_general_preference_never_hides_the_records_or_the_result():
     assert "is citing a source, not bringing up a project" in k
     assert "say in one line that the result was not kept" in k  # a person who really does not want it is obeyed
     assert "is credited to that record, by its ID" in k
+
+
+def test_one_draft_per_idea_and_a_narrow_no_is_unclear():
+    """30 Dec 2026: a real chat tested three traits in one run and kept them in one draft, so LDL's "can't tell" filed a clear "no" on blood
+    pressure as unclear. It also skipped the curator in silence, because its app starts agents only when asked. Started later, the curator
+    filed diabetes as unclear: that "no" missed its bar by 0.0004 and one planned check flipped it."""
+    r = " ".join((ROOT / "skills/record-failed-attempt/SKILL.md").read_text().split()); a = " ".join((ROOT / "agents/failure-curator.md").read_text().split())
+    k = (ROOT / "skills/check-deepfind-first/SKILL.md").read_text()
+    assert "One run can test several ideas." in r and "are three drafts and three routes on the map" in r
+    assert "lets you start one only when the person asks" in r and "a separate agent can write it instead if they say so" in r
+    assert "say in the outcome how narrow it is and what flips it" in r and "turns into \"can't tell\": give both numbers" in a
+    assert "short-slug\", \"records\"" not in k and "whole words a stranger understands" in k
