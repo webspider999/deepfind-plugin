@@ -297,3 +297,10 @@ def test_one_draft_per_idea_and_a_narrow_no_is_unclear():
     assert "lets you start one only when the person asks" in r and "a separate agent can write it instead if they say so" in r
     assert "say in the outcome how narrow it is and what flips it" in r and "turns into \"can't tell\": give both numbers" in a
     assert "short-slug\", \"records\"" not in k and "whole words a stranger understands" in k
+
+@pytest.mark.parametrize("said, offered", [("Change -0.04.\nThe agent that ran the attempt wrote this record.", True), ("The AI agent that ran the analysis also wrote it.", True), ("Written by the agent that ran the attempt.", True), ("Change -0.04. A separate agent read the files.", False)])
+def test_the_ai_is_reminded_to_offer_the_separate_agent(F, tmp_path, capsys, said, offered):
+    """30 Dec 2026, the NHANES run: three drafts by the running agent, and no offer of the separate one"""
+    d = template(); d["outcome"]["description"] = said; i, f = F.new_draft(1, "a"); f.write_text(json.dumps(d))
+    out = tmp_path / "c.html"; assert dc.main(["plan", "1", "--page", str(out), "--root", str(F.top.parent)]) == 0
+    t = capsys.readouterr().out; assert ("separate agent" in t) is offered and (i in t) is offered
