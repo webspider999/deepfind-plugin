@@ -33,10 +33,16 @@ Most people have never heard of DeepFind and ask in one sentence. They do not ha
   only this, steps 3, 4 and 6 of "Before each experiment", and "How to say what a record says"; skip the rest of this file.
 - **They asked in a line or two for one thing to be run, on data at hand** ("can you check whether X beats Y?"): the short path, next. About five
   minutes in all.
+- **They asked one question that has to be tested, on data you must gather first** ("have placebo groups been declining more slowly?", "does this
+  hold in public data?"): the short path too, whatever its length, each of its seven steps. The run takes the time it takes; the test in step 3 is then your
+  own analysis with its rule fixed first, not a comparison of models.
 - **They asked for more than that: several ideas, a loop, or a study to plan:** everything from "The project's `deepfind/` folder" on, without asking whether they want it. Say in one line
   that you are checking what already failed. The plan and its card are made as you go: that is where a result
   that goes against their idea is kept.
 - **They asked for a plan of work on people, animals or in a lab:** the same, but nothing is run.
+
+"Start clean", "no memory" or "don't use earlier work" is about old material. It never means that this result is not to be kept: make the plan, keep the
+result and show the card all the same. The one reason not to is that they asked you not to save anything.
 
 ## The short path, for one quick run
 
@@ -46,7 +52,7 @@ when something goes wrong, the part it belongs to. Do in one message whatever do
 checking what already failed, then nothing until the answer.
 
 1. **Together, in one message:** the folder script's `list` (no folder yet is no fault); `deepfind_read_field` for the field, once, instead of
-   searches (a search only for a named treatment outside those fields); and a look at the data: its size, its columns, copies of one sample.
+   searches (a search only for a named treatment outside those fields), every part of it, read line by line: a keyword filter misses the record that says it in other words; and a look at the data: its size, its columns, copies of one sample.
 2. **Together:** every record on the list that bears on this run, with `deepfind_get_record`, and any failed attempt of this project that does.
    A trap in the method (choosing a model on the test set, accuracy where one class is rare) bears on the run only when this run could fall into it:
    avoid it, and open the record only if you will cite it. None bears on it: go on. If one shows the same idea already failed under the same setup, stop and do step 7 of "Before each experiment".
@@ -60,6 +66,8 @@ checking what already failed, then nothing until the answer.
      interval is rough. Try few settings inside the folds (three or four), so that more refits fit. Use every core. Never run it once to look and again to report.
 4. **Read the result by `fails_if`.** The gain reaches the target and the whole interval is above 0: met. The whole interval is below the
    target: failed. Anything else: not settled, which is kept as a failed attempt marked `unclear`.
+   A yes-or-no question tested by a rule fixed before is an attempt, also when it is about the world and not a way to a goal, and when nobody hoped for
+   either answer: "no" is failed, "can't tell" is not settled. It is never "fact-finding".
    - **Failed or not settled:** `new-draft`, then the `failure-curator` agent, with the paths of the plan, the test script and `result.json`, and the
      path for the draft. The draft's claim names the target ("by 1 point or more"), so that `yes` means that much and no more. Where you
      cannot start an agent, write it yourself as that skill says, and tell the person so. While it writes, do step 5.
@@ -72,9 +80,13 @@ checking what already failed, then nothing until the answer.
    not show, and any choice you made for them (a cut-off, a measure); the checked report; one line that the failed attempt is on the card, waiting for their check. Offer the longer run only
    when the interval left the question open.
 
+**Before you send the reply, see that all four are there:** the plan, the result kept in it (or the route met), the report checked or the line that no listed
+record bears on this, and the card. In a long run these are what gets lost. If one is missing, do it now. If it cannot be done, say in the reply which one
+and why; never leave it out in silence.
+
 ## When this plugin is out of date
 
-This is version 0.2.13 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.14 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -250,7 +262,7 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
      **When it only just met it,** give `only_just` too: one sentence on what would undo it (the interval's edge lies on the bar, or
      one other fair way of doing the same step misses it), with that number. The card then says "only just met its bar" and
      congratulates nobody. Look for this before you mark any route met.
-   - **Fact-finding, not an attempt** (`check_done`): a run that only gathers facts, and tries no way of reaching the goal: which samples are missed, how
+   - **Fact-finding, not an attempt** (`check_done`): a run with no yes or no to it, that only gathers facts, and tries no way of reaching the goal: which samples are missed, how
      noisy the score is, whether the data can show the target. Give what it found, in numbers, whichever way it came out. It is
      never "met", it is no failed attempt and gets no draft, and nobody is congratulated on it. A check of a route that met its bar (a
      stronger baseline, shuffled labels) goes here too, and its numbers also go in that route's `why`; if the gain does not survive,
