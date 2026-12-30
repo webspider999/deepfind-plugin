@@ -273,3 +273,5 @@ def test_a_tested_question_is_always_kept():
     for w in ("on data you must gather first", "It never means that this result is not to be kept", "It is never \"fact-finding\"",
               "see that all four are there", "never leave it out in silence", "a keyword filter misses", "a run with no yes or no to it"): assert w in k, w
     assert "\"can't tell\" is kept as `unclear`" in r
+    # the repeat chat the same evening left the whole plugin out because the person had written "start clean"
+    assert "also when they say to start clean" in k.split("---")[1]
