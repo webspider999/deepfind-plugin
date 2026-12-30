@@ -265,3 +265,11 @@ def test_no_field_of_a_draft_is_left_out_of_its_card(F, tmp_path):
         return [str(x)] if x not in ("", None) else []
     for z in leaves({**d, "outcome": {}}): assert json.dumps(z, ensure_ascii=False)[1:-1] in words, z
     assert v["rest"][0][0] == "Does not apply when" and ["Sample size", "150"] in v["rest"] and ["Conditions", "one, two"] in v["rest"]
+
+def test_a_tested_question_is_always_kept():
+    """29 Dec 2026: a real chat tested whether placebo decline has slowed, got "can't tell", called it fact-finding, took "start clean" as a
+    reason to keep nothing, and left out the plan, the draft, the check and the card without a word."""
+    k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split()); r = " ".join((ROOT / "skills/record-failed-attempt/SKILL.md").read_text().split())
+    for w in ("on data you must gather first", "It never means that this result is not to be kept", "It is never \"fact-finding\"",
+              "see that all four are there", "never leave it out in silence", "a keyword filter misses", "a run with no yes or no to it"): assert w in k, w
+    assert "\"can't tell\" is kept as `unclear`" in r
