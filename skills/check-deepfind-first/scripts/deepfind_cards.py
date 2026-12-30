@@ -476,6 +476,18 @@ def serve_apart(root, start):
     srv.serve_forever(); return 0
 
 
+def own_drafts(F, start):
+    """a line for the AI's answer when it wrote a plan's drafts itself (30 Dec 2026: one of six runs said so and never offered the separate agent)"""
+    v, _, a = start.partition("/")
+    if v != "plan": return ""
+    mine = []
+    for i, f, w in F.drafts():
+        if w != f"plan {int(a):03d}": continue
+        o = ff.load(f).get("outcome"); o = str(o.get("description") or "") if isinstance(o, dict) else ""
+        if re.search(r"(?i)\bagent\b[^.]*\bran\b[^.]*\bwrote\b|\bwritten by the (?:same )?agent that ran\b", o): mine.append(i)
+    return f"You wrote {len(mine)} of this plan's drafts yourself ({', '.join(mine)}). Say so in your answer, and offer once that a separate agent, which has not seen your reasoning, can write them instead if the person says so." if mine else ""
+
+
 def main(argv):
     if argv[:1] == ["--serve"] and len(argv) == 3: return serve_apart(Path(argv[1]), argv[2])
     root = None; quiet = "--no-open" in argv; argv = [a for a in argv if a != "--no-open"]
@@ -499,10 +511,12 @@ def main(argv):
         out.write_bytes(page(start, "page", Cards(F.top.parent).for_page(start), title(F, start)))
         print(f"{out}\nIt holds only this view, unpublished work included: keep its link private. Read it first if the tool you publish with asks you to, then publish or send it exactly as it is: never rewrite it.\nTitle for the page: {title(F, start)}")
         if Path(tempfile.gettempdir()).resolve() in out.parents: print("This is a temporary folder, and some publishing tools refuse files from there. If yours does, make the page again in the project's folder, outside deepfind/.")
+        if own_drafts(F, start): print(own_drafts(F, start))
         return 0
     if os.environ.get("CLAUDE_CODE_REMOTE") == "true": raise Problem("This session runs in the cloud, so the person's browser cannot open the live card. Use --page and give them a private link, or --text.")
     url = start_apart(F.top.parent, start)
     print(f"The card is open in the browser of this computer:\n{url}\nOnly this computer can open that link. Nothing is uploaded. It closes after 30 minutes without use.", flush=True)
+    if own_drafts(F, start): print(own_drafts(F, start), flush=True)
     if not quiet: webbrowser.open(url)
     return 0
 
