@@ -1,6 +1,6 @@
 ---
 name: check-deepfind-first
-description: Use when someone asks to test, analyse, compare, model, tune or plan something in research, data analysis or machine learning, even in one casual sentence and without naming DeepFind, and when they ask whether an idea, treatment or method was tried, failed or is a known problem. Use it before running any experiment, training run or trial, and before proposing one. Reads this project's own failed attempts, then DeepFind's records, reports every record that bears on it with its ID, and keeps the plan, its results and the next experiment on one card.
+description: Use when someone asks to test, analyse, compare, model, tune or plan something in research, data analysis or machine learning, even in one casual sentence and without naming DeepFind, and when they ask whether an idea, treatment or method was tried, failed or is a known problem. Use it before running any experiment, training run or trial, and before proposing one, also when they say to start clean or use no memory: DeepFind's records are public trials and studies, not their past work. Reads this project's own failed attempts, then DeepFind's records, reports every record that bears on it with its ID, and keeps the plan, its results and the next experiment on one card.
 ---
 
 # Check before you try something, then plan the next
@@ -86,7 +86,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.14 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.15 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
