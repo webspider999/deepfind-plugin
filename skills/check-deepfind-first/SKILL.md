@@ -44,6 +44,11 @@ Most people have never heard of DeepFind and ask in one sentence. They do not ha
 "Start clean", "no memory" or "don't use earlier work" is about old material. It never means that this result is not to be kept: make the plan, keep the
 result and show the card all the same. The one reason not to is that they asked you not to save anything.
 
+A saved preference of the person's for short answers, no extras, or not bringing up their own projects decides how much you say, never whether the
+result is kept. DeepFind is a library you looked things up in: naming a record you used is citing a source, not bringing up a project, whoever the
+person is. Keep the words beside the card to a line or two. If they asked not to have this plugin's plan or card, or not to save anything, do as they
+asked, and say in one line that the result was not kept.
+
 ## The short path, for one quick run
 
 It keeps everything that protects the result (what failed before is read, the test is fixed before the run, a failure is kept, the
@@ -86,7 +91,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.15 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.16 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -399,6 +404,8 @@ experiment" part is yours, not DeepFind's, and is the one exception.
 
 ## How to say what a record says
 
+- A result you took from a record is credited to that record, by its ID, also when a paper reports it too. Link a paper only for what you read in it:
+  its title and the start of its abstract are not enough.
 - Say where each statement comes from. Under each heading, a statement from a DeepFind record carries its ID, and one
   from this project's own notes says so. Everything else you add (a trial's size the record does not give, a drug's
   class or other names, what a stop reason usually means, a published result) goes in a last part headed "Not from

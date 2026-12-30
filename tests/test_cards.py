@@ -275,3 +275,13 @@ def test_a_tested_question_is_always_kept():
     assert "\"can't tell\" is kept as `unclear`" in r
     # the repeat chat the same evening left the whole plugin out because the person had written "start clean"
     assert "also when they say to start clean" in k.split("---")[1]
+
+
+def test_a_general_preference_never_hides_the_records_or_the_result():
+    """29 Dec 2026: a real chat loaded the skill, opened seven records and used one, then named none and made no plan or card, because the
+    person's saved preferences said not to bring up their projects and to add no extras. It also credited a record's result to PubMed."""
+    k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split())
+    assert "never whether the result is kept" in k
+    assert "is citing a source, not bringing up a project" in k
+    assert "say in one line that the result was not kept" in k  # a person who really does not want it is obeyed
+    assert "is credited to that record, by its ID" in k
