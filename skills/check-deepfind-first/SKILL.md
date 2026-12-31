@@ -1,6 +1,6 @@
 ---
 name: check-deepfind-first
-description: Use when someone asks to test, analyse, compare, model, tune or plan something in research, data analysis or machine learning, even in one casual sentence and without naming DeepFind, and when they ask whether an idea, treatment or method was tried, failed or is a known problem. Use it before running any experiment, training run or trial, and before proposing one, also when they say to start clean or use no memory: DeepFind's records are public trials and studies, not their past work. Reads this project's own failed attempts, then DeepFind's records, reports every record that bears on it with its ID, and keeps the plan, its results and the next experiment on one card.
+description: Use when someone asks to test, analyse, compare, model, simulate, review, audit, pool, tune or plan something in research, data analysis or machine learning, even in one casual sentence and without naming DeepFind, and when they ask whether an idea, treatment or method was tried, failed or is a known problem. Use it before running any experiment, training run or trial, and before proposing one, also when they say to start clean or use no memory: DeepFind's records are public trials and studies, not their past work. Reads this project's own failed attempts, then DeepFind's records, reports every record that bears on it with its ID, and keeps the plan, its results and the next experiment on one card.
 ---
 
 # Check before you try something, then plan the next
@@ -34,15 +34,18 @@ Most people have never heard of DeepFind and ask in one sentence. They do not ha
 - **They asked in a line or two for one thing to be run, on data at hand** ("can you check whether X beats Y?"): the short path, next. About five
   minutes in all.
 - **They asked one question that has to be tested, on data you must gather first** ("have placebo groups been declining more slowly?", "does this
-  hold in public data?"): the short path too, whatever its length, each of its seven steps. The run takes the time it takes; the test in step 3 is then your
+  hold in public data?"), **or on figures you pool, count or simulate yourself** ("do the trials together show an effect?", "how many of these papers leak?",
+  "how often would this rule stop a good drug?"): the short path too, whatever its length, each of its seven steps. The run takes the time it takes; the test in step 3 is then your
   own analysis with its rule fixed first, not a comparison of models.
 - **They asked for more than that: several ideas, a loop, or a study to plan:** everything from "The project's `deepfind/` folder" on, without asking whether they want it. Say in one line
   that you are checking what already failed. The plan and its card are made as you go: that is where a result
   that goes against their idea is kept.
-- **They asked for a plan of work on people, animals or in a lab:** the same, but nothing is run.
+- **They asked for a plan of work on people, animals or in a lab** (a trial, a study, what to do with a half-finished project)**:** the same, with its plan and its card, but
+  nothing is run: the proposal is what they asked for, and the failures it rests on are its records.
 
 "Start clean", "no memory" or "don't use earlier work" is about old material. It never means that this result is not to be kept: make the plan, keep the
-result and show the card all the same. The one reason not to is that they asked you not to save anything.
+result and show the card all the same. So with "don't keep this in memory" or "don't remember this": that is about what you remember of them between chats. Save nothing
+there, and still make the plan and its card, which are files of this work. The one reason not to is that they asked for no files, no card, or nothing saved anywhere.
 
 A saved preference of the person's for short answers, no extras, or not bringing up their own projects decides how much you say, never whether the
 result is kept. DeepFind is a library you looked things up in: naming a record you used is citing a source, not bringing up a project, whoever the
@@ -57,14 +60,14 @@ when something goes wrong, the part it belongs to. Do in one message whatever do
 checking what already failed, then nothing until the answer.
 
 1. **Together, in one message:** the folder script's `list` (no folder yet is no fault); `deepfind_read_field` for the field, once, instead of
-   searches (a search only for a named treatment outside those fields), every part of it, read line by line: a keyword filter misses the record that says it in other words; and a look at the data: its size, its columns, copies of one sample.
+   searches (a search only for a named treatment outside those fields), every part of it, read line by line: a keyword filter misses the record that says it in other words; and a look at the data, as "Check the data" says.
 2. **Together:** every record on the list that bears on this run, with `deepfind_get_record`, and any failed attempt of this project that does.
    A trap in the method (choosing a model on the test set, accuracy where one class is rare) bears on the run only when this run could fall into it:
    avoid it, and open the record only if you will cite it. None bears on it: go on. If one shows the same idea already failed under the same setup, stop and do step 7 of "Before each experiment".
 3. **Write two files, then run both in one command:** `start`, `&&`, the test. So the test is fixed before it runs.
    - The plan, for the script's `start`: `{"question": "...", "name": "three-to-six-plain-words", "records": [...], "map": {...}}`, with `records` as in
      step 5 of "Before each experiment" (`[]` for none) and `map` as in step 3 of "The next experiment": one route, open and
-     next, the proposal, and in `fails_if` what each outcome means. No target given: name the smallest gain that matters, as your choice.
+     next, the proposal, and in `fails_if` what each outcome means and how the interval is worked out. No target given: name the smallest gain that matters, as your choice.
    - The test, as one script that writes `result.json` and prints it. Compare on the same folds, all copies of one sample in one
      fold, scaling and choices of settings inside the folds. For the interval, resample the samples and refit in each resample, on one pass of
      the folds. The script times one refit and then does as many as fit in 90 seconds, 200 at most, and prints how many; under 100, it says the
@@ -85,13 +88,25 @@ checking what already failed, then nothing until the answer.
    not show, and any choice you made for them (a cut-off, a measure); the checked report; one line that the failed attempt is on the card, waiting for their check. Offer the longer run only
    when the interval left the question open.
 
+**Check the data before the question,** on every path, before any outcome is looked at:
+- **Is a row one person** (or one sample, one trial)? Count rows, people and repeats, and look for rows that mix several. Do the counts match the paper or page the data came from?
+- **Do the labels fit the data?** Where both can be seen, compare them: recorded sex against the sex genes, age against birth year, a group's size against the paper's.
+- What stands for missing, refused or too low to measure, and is a zero really zero?
+
+If something does not fit, stop and tell the person before any result: say what, in how many rows, and what it would spoil. Do not repair it by guessing. A fault you
+could not check is named in the answer.
+
+**The rule comes first, and stays.** Write it down before the result, with how the interval is worked out (the method, and whether models are refitted): two usual ways can
+give two answers. A result that was already there before the rule (a published figure, a file you had read) is said to be so. A check you add or change after seeing the
+result is marked "added after the result" wherever it is named, and decides nothing.
+
 **Before you send the reply, see that all four are there:** the plan, the result kept in it (or the route met), the report checked or the line that no listed
 record bears on this, and the card. In a long run these are what gets lost. If one is missing, do it now. If it cannot be done, say in the reply which one
 and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.18 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.19 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."

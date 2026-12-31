@@ -15,6 +15,9 @@ Do it without being asked. The person may only have asked "can you check whether
 theirs. Many models or settings tried in one search against one baseline, none better, are one attempt: say in the method how many
 there were, and in which rounds. Tell them in one sentence that it was kept and where.
 
+**It counts whichever way you worked:** "no" or "can't tell" from trials you pooled, papers you counted, public data you compared or a simulation you ran is a failed attempt like any
+other. Only an answer you read in someone else's work, without working anything out, is not one.
+
 Draft no record for:
 
 - a run that never reached a result (it crashed, ran out of memory or time, or hit a bug in your own code): it did not
@@ -91,7 +94,7 @@ Write one JSON object in DeepFind's format 0.1
       "transferability": "Only this dataset and this setting were tried."
     },
     "files_read": ["change.diff", "run.log", "result.json"],
-    "curator": "deepfind plugin 0.2.18"
+    "curator": "deepfind plugin 0.2.19"
   }
 }
 ```
@@ -109,7 +112,7 @@ Write one JSON object in DeepFind's format 0.1
   on 150 flowers are still 150 flowers. `yes` needs an interval over the samples that leaves the claimed effect out. If it holds
   the claimed effect, or was not measured, write `unclear` and say which.
   A "no" that turns into "can't tell" in a check planned before the run, or with one fair change in what is counted, is `unclear`: say in the outcome how narrow
-  it is and what flips it.
+  it is and what flips it. A check added or changed after the result was seen is named as such, and never makes a `yes`.
 - `transferability.scope`: `broad`, `setup_bound` (tied to this setup: model, dose, protocol, software), `sample_bound`
   (tied to this sample or dataset) or `unknown`. When only one dataset and one setup were tried, both hold: choose
   `sample_bound`, and name the setup in `does_not_apply_when`, so that attempts of one plan are labelled alike.

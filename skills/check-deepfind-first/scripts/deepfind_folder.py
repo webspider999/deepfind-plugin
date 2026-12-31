@@ -581,6 +581,20 @@ class Folder:
         return bad
 
 
+NOT_YES = re.compile(r"\W*(no\b|not settled|can(?:no|'|\u2019)t tell|cannot tell|unclear|leaning no|it does not|they do not)", re.I)
+
+
+def reminders(m):
+    """lines for the AI after a map is written (30 Dec 2026: 4 of 33 chats fixed no rule first, 4 ended in "no" or "can't tell" and kept nothing)"""
+    o = []; p = m.get("next")
+    if p and not p.get("needs"):
+        o.append("Before it runs: is one row one person, do the labels fit the data, and does fails_if say how the interval is worked out? A check added after the result is marked so.")
+    kept = any(DRAFT_ID.match(i) for r in m["routes"] if r["state"] in ("tried", "ruled_out") for i in r["ids"])
+    if NOT_YES.match(m.get("finding", "")) and not kept:
+        o.append("The plan's answer is no or not settled, and no failed attempt of this plan is on the map. If this run tested the question, draft it (record-failed-attempt) and put its ID on the route.")
+    return o
+
+
 def main(argv):
     root = None
     if "--root" in argv:
@@ -597,7 +611,7 @@ def main(argv):
         print(f"No deepfind/ folder in {F.top.parent} yet: nothing was tried here before. That is no fault; start or new-plan makes it."); return 0   # 27 Dec 2026: apps show an exit code of 1 in red as "Failed"
     if cmd == "new-plan": print(F.new_plan(*a))
     elif cmd == "start":
-        n, d = F.start(a[0]); print(f"plan {n:03d}\n{d}")
+        n, d = F.start(a[0]); print("\n".join([f"plan {n:03d}", str(d), *reminders(F.read_map(d))]))
         old = [(i, f, w) for i, f, w in F.drafts()]
         if old: print("Failed attempts already in this project; read any that bear on this plan:")
         for i, f, w in old: print(f"{i} [{w}] {load(f).get('summary', 'no summary')}\n  {f}")
@@ -612,6 +626,7 @@ def main(argv):
     elif cmd in ("set-map", "drop", "records"):
         if not a[0].isdigit(): raise Problem("give the plan's number")
         print({"set-map": F.set_map, "drop": F.drop, "records": F.records}[cmd](int(a[0]), a[1]))
+        for line in reminders(F.read_map(F.plan(int(a[0])))) if cmd == "set-map" else []: print(line)
     elif cmd == "found": F.found(*a); print("Ready for the person to check.")
     elif cmd == "finish":
         if not a[0].isdigit(): raise Problem("give the plan's number")

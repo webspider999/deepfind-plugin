@@ -165,3 +165,22 @@ def test_bring_in_keeps_a_draft_id_and_refuses_what_is_no_draft(F, tmp_path):
     for bad in ([], {"summary": "s"}, {**D, "claim": ""}, {**D, "id": "DF000000000389"}):
         g = tmp_path / "bad.json"; g.write_text(json.dumps(bad)); r = run(F.top.parent, "bring-in", "1", str(g))
         assert r.returncode and "Traceback" not in r.stderr and len(F.drafts()) == 1
+
+@pytest.mark.parametrize("finding, asks", [("No, in 291 people: 0.02.", True), ("Can't tell: 1.03 (0.99 to 1.06).", True), ("Can\u2019t tell from 9 trials.", True), ("Not settled: 0.01.", True),
+                                           ("Yes, by 6 points in 333 people.", False), ("Nothing beat 0.84, and 0.90 did.", False), ("Nobody was left out of 40.", False)])
+def test_an_answer_of_no_with_nothing_kept_is_noticed(F, tmp_path, finding, asks):
+    """30 Dec 2026: 4 of 33 research chats ended in no or can't tell and kept no failed attempt"""
+    F.new_plan("q", "a"); f = tmp_path / "m.json"; route = {**MAP["routes"][0], "state": "check_done", "why": "ran on 291", "next": False}
+    f.write_text(json.dumps({"routes": [route], "next": None, "finding": finding})); r = run(F.top.parent, "set-map", "1", str(f))
+    assert r.returncode == 0 and ("no failed attempt of this plan is on the map" in r.stdout) is asks and "Before it runs" not in r.stdout
+    i, _ = draft(F, 1); f.write_text(json.dumps({"routes": [{**route, "state": "tried", "ids": [i]}], "next": None, "finding": finding}))
+    assert "no failed attempt" not in run(F.top.parent, "set-map", "1", str(f)).stdout
+
+def test_a_record_of_deepfinds_is_not_this_plans_own_failed_attempt(F, tmp_path):
+    F.new_plan("q", "a"); f = tmp_path / "m.json"
+    f.write_text(json.dumps({"routes": [{**MAP["routes"][0], "state": "tried", "ids": ["DF000000043457"], "next": False}], "next": None, "finding": "No, in 291 people."}))
+    assert "no failed attempt of this plan" in run(F.top.parent, "set-map", "1", str(f)).stdout
+
+def test_the_data_and_the_rule_are_asked_for_before_a_run(F, tmp_path):
+    assert "is one row one person" in start(F, tmp_path).stdout
+    waits = {**MAP, "next": {**MAP["next"], "needs": "the raw file"}}; assert "one row one person" not in start(F, tmp_path, map=waits).stdout
