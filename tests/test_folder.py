@@ -191,3 +191,14 @@ def test_the_answer_and_the_draft_say_the_same(F, tmp_path, finding, state, asks
     F.new_plan("q", "a"); i, _ = draft(F, 1, counts_against_claim="yes" if state == "ruled_out" else "unclear"); f = tmp_path / "m.json"
     f.write_text(json.dumps({"routes": [{**MAP["routes"][0], "state": state, "ids": [i], "next": False}], "next": None, "finding": finding}))
     assert ("Say the same in both" in run(F.top.parent, "set-map", "1", str(f)).stdout) is asks
+
+def test_a_no_can_be_only_just_and_it_stays_a_no(F, tmp_path):
+    """31 Dec 2026: only a met route could say what would undo it, so a narrow no was filed as not settled instead"""
+    F.new_plan("q", "a"); i, _ = draft(F, 1, counts_against_claim="yes"); f = tmp_path / "m.json"
+    route = {**MAP["routes"][0], "state": "ruled_out", "ids": [i], "next": False, "only_just": "Counted by site the interval holds 0.5."}
+    f.write_text(json.dumps({"routes": [route], "next": None, "finding": "No, only just: 0.1 in 291 people."})); r = run(F.top.parent, "set-map", "1", str(f))
+    assert r.returncode == 0, r.stderr
+    m = F.read_map(dict(F.plans())[1]); assert m["routes"][0]["state"] == "ruled_out" and m["routes"][0]["only_just"]
+    assert "Only just: Counted by site the interval holds 0.5." in (dict(F.plans())[1] / "plan.md").read_text()
+    for s in ("tried", "open"):
+        f.write_text(json.dumps({"routes": [{**route, "state": s}], "next": None})); assert run(F.top.parent, "set-map", "1", str(f)).returncode

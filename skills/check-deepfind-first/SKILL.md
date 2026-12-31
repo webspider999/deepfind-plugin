@@ -71,9 +71,10 @@ checking what already failed, then nothing until the answer.
    - The test, as one script that writes `result.json` and prints it. Compare on the same folds, all copies of one sample in one
      fold, scaling and choices of settings inside the folds. For the interval, resample the samples and refit in each resample, on one pass of
      the folds. The script times one refit and then does as many as fit in 90 seconds, 200 at most, and prints how many; under 100, it says the
-     interval is rough. Try few settings inside the folds (three or four), so that more refits fit. Use every core. Never run it once to look and again to report.
+     interval is rough. It holds the rule as one `verdict` function, runs that on made-up numbers first and stops if one comes out wrong. Try few settings inside the folds (three or four), so that more refits fit. Use every core. Never run it once to look and again to report.
 4. **Read the result by `fails_if`.** The gain reaches the target and the whole interval is above 0: met. The whole interval is below the
-   target: failed. Anything else: not settled, which is kept as a failed attempt marked `unclear`.
+   target: failed. Anything else: not settled, which is kept as a failed attempt marked `unclear`. The script's `verdict` function says which ("One rule, written as code"),
+   and nobody changes its answer afterwards.
    A yes-or-no question tested by a rule fixed before is an attempt, also when it is about the world and not a way to a goal, and when nobody hoped for
    either answer: "no" is failed, "can't tell" is not settled. It is never "fact-finding".
    - **Failed or not settled:** `new-draft`, then the `failure-curator` agent, with the paths of the plan, the test script and `result.json`, and the
@@ -102,14 +103,24 @@ could not check is named in the answer.
 
 **The rule comes first, and stays.** Write it down before the result, with how the interval is worked out (the method, and whether models are refitted): two usual ways can
 give two answers. A result that was already there before the rule (a published figure, a file you had read) is said to be so. A check you add or change after seeing the
-result is marked "added after the result" wherever it is named, and decides nothing. Three more things are settled in it:
+result is marked "added after the result" wherever it is named, and decides nothing. Four more things are settled in it:
 - **Can each answer come out at all?** Try the rule on made-up data, or work it out: with no effect, how often would it say "no", and with the smallest effect that matters, how often "yes"? If an
   answer is almost out of reach, say so to the person before the run and change the rule or the data, not after.
 - **One thing whose answer is already known** goes through the same steps first (a planted effect, shuffled labels, a link nobody doubts). If it does not come out right, the result is not used.
-- **What a side check may do:** which of them turns a yes or a no into "can't tell", whichever way the main result goes.
+- **What a side check may do:** for each one, whether its middle figure or its whole interval is read, and what then turns the main result into "can't tell". It works the same way on a yes
+  as on a no. "If a check leaves room, it is can't tell" is not enough: say what leaving room is, in figures.
+- **One rule, written as code.** Put all of it in one function, `verdict(...)`, that takes the run's numbers and returns yes, no or can't tell, and run it before the data are opened on made-up numbers:
+  a clear yes, a clear no, one in between, and for each side check a yes and a no that it should turn. If an answer is not what the plan's words say, the plan holds two rules: mend it now. A real
+  plan judged a small group by its middle figure in a table and by its interval in the sentence below, and only the result showed it.
 
-**One verdict, the same everywhere.** The answer, the card and the draft say the same word: yes, no or can't tell. If a draft is filed as `unclear` where the rule said "no", the answer
-says "can't tell" too, and why. What the rule said and what you think of it are two sentences, never two verdicts.
+**The rule's answer is the answer,** and the answer, the card and the draft all give it: yes, no or can't tell. Nobody changes it afterwards, not you, not the agent that writes the draft; only the person can, and it is noted as their decision. One other
+fair way of counting, thought of after the result, turns neither a yes nor a no: say it beside the answer, with its number, and call the answer "only just". What you think of the rule is a sentence of
+its own, for the person. Two things alone undo a verdict: a fault in the data or the code (mend it, say so, run again, or drop the run), and a plan that turns out to say two things. Then it is
+"can't tell", and the first line says what each would have given. A rule that measures no noise over the samples never gives a no. With no rule before the result, say so in the answer: one written
+afterwards is no rule.
+
+**A second run of the same question** (a blind repeat, a stricter baseline with a bar of its own) has its own rule and its own answer, and the first answer stays as given. When the two differ, the
+question is not settled, whichever way the first one went: the route becomes `tried`, and both are named.
 
 **Say what DeepFind gave,** in one line, also when it gave nothing: which records you used, or that its list named none that bears on this. For Alzheimer's disease and dementia that means its own list was
 read, every part of it, not only the one on methods.
@@ -122,7 +133,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.20 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.21 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -295,14 +306,14 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
      `{"status": "reported | not_found | not_checked", "note": "who reported what, in one or two sentences", "link": "https://..."}`.
      `reported` needs a link to a paper you opened. `not_found` says what you searched; it never means new. Use `not_checked` only
      when you could not search. Never call a result a discovery, new or the first.
-     **When it only just met it,** give `only_just` too: one sentence on what would undo it (the interval's edge lies on the bar, or
+     **When it only just met it,** or only just failed (a route ruled out by this plan's own attempt), give `only_just` too: one sentence on what would undo it (the interval's edge lies on the bar, or
      one other fair way of doing the same step misses it), with that number. The card then says "only just met its bar" and
-     congratulates nobody. Look for this before you mark any route met.
+     congratulates nobody. Look for this before you mark any route met or ruled out. It never changes the state: the rule does that.
    - **Fact-finding, not an attempt** (`check_done`): a run with no yes or no to it, that only gathers facts, and tries no way of reaching the goal: which samples are missed, how
      noisy the score is, whether the data can show the target. Give what it found, in numbers, whichever way it came out. It is
      never "met", it is no failed attempt and gets no draft, and nobody is congratulated on it. A check of a route that met its bar (a
-     stronger baseline, shuffled labels) goes here too, and its numbers also go in that route's `why`; if the gain does not survive,
-     the route is no longer "met".
+     stronger baseline, shuffled labels) goes here too when it has no bar of its own, and its numbers also go in that route's `why`, or in `only_just` if they undo it. With a bar of its own it is
+     a second run of the same question.
    - **Ruled out, as tested**: by a DeepFind record that counts against its claim, or by this project's own failed attempt
      marked `yes`. Name the ID. It closes what was tested, as tested, nothing wider.
    - **Tried, not settled**: name the ID and what would settle it.
@@ -337,7 +348,7 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
 
    `{"routes": [{"group": "Change the features", "name": "Standardise each feature", "state": "met | check_done | open | unexplored | tried
    | ruled_out", "ids": ["DRAFT-... or DF..."], "why": "one or two sentences, with numbers", "next": true,
-   "known": only on a met route, "only_just": only on a met route that another fair choice would undo}], "next": {"title":
+   "known": only on a met route, "only_just": only on a met or ruled-out route that another fair choice would undo}], "next": {"title":
    "...", "what": "...", "used": [{"id": "...", "why": "..."}], "rejected": [{"id": "...", "why": "..."}], "fails_if": "...", "needs": "only when it cannot run yet"}, "finding": "after a run"}`
 
    `finding` answers the plan's own question as far as the runs go, in one or two sentences with the numbers and what they do not show

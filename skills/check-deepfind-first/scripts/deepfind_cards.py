@@ -348,7 +348,7 @@ class Cards:
                       "It helps the world and the research community: nobody has to repeat them. All rights stay yours." + ("" if OPEN else " Submitting to DeepFind is not open yet. Checked, they are ready for when it is."), ""]
                 o += [f"- {'NEW, not checked yet: ' if d['new'] else ''}{i}: {d['values']['summary']} ({RESULT.get(d['values']['counts_against_claim'], 'its answer is not filled in')}; {len(d['ticks'])} of 4 judgement calls checked by you)" for i, d in D] + [""]
             for g in dict.fromkeys(r["group"] for r in R):
-                o += [f"## {g}", ""] + [f"- {r['name']}: {STATE_WORDS[r['state']]}{', only just' if r.get('only_just') else ''}{' (next)' if r['next'] else ''}. {r['why']}" + (f" [{', '.join(r['ids'])}]" if r["ids"] else "") for r in R if r["group"] == g] + [""]
+                o += [f"## {g}", ""] + [f"- {r['name']}: {STATE_WORDS[r['state']]}{', only just' if r.get('only_just') else ''}{' (next)' if r['next'] else ''}. {r['why']}" + (f" {r['only_just']}" if r.get("only_just") and r["state"] == "ruled_out" else "") + (f" [{', '.join(r['ids'])}]" if r["ids"] else "") for r in R if r["group"] == g] + [""]
             if not R: o += ["Your AI has not drawn this plan's map yet.", ""]
             if x:
                 o += [f"## Next experiment, proposed by your AI, not from DeepFind: {x['title']}", "", f"- What it does: {x['what']}"] + [f"- Record used: {z['id']}: {z['why']}" for z in x["used"]] + [f"- Rejected: {z['id']}: {z['why']}" for z in x["rejected"]] + [f"- Fails if: {x['fails_if']}"] + ([f"- Cannot run until: {x['needs']}"] if x.get("needs") else [])
