@@ -581,6 +581,7 @@ class Folder:
         return bad
 
 
+NO = re.compile(r"\W*(no\b(?! (?:clear|firm|sure|settled|verdict|answer))|it does not|they do not)", re.I)
 NOT_YES = re.compile(r"\W*(no\b|not settled|can(?:no|'|\u2019)t tell|cannot tell|unclear|leaning no|it does not|they do not)", re.I)
 
 
@@ -588,10 +589,13 @@ def reminders(m):
     """lines for the AI after a map is written (30 Dec 2026: 4 of 33 chats fixed no rule first, 4 ended in "no" or "can't tell" and kept nothing)"""
     o = []; p = m.get("next")
     if p and not p.get("needs"):
-        o.append("Before it runs: is one row one person, do the labels fit the data, and does fails_if say how the interval is worked out? A check added after the result is marked so.")
+        o.append("Before it runs: is one row one person, do the labels fit the data, does fails_if say how the interval is worked out, can each answer come out at all, and does something with a known answer come out right first? A check added after the result is marked so.")
     kept = any(DRAFT_ID.match(i) for r in m["routes"] if r["state"] in ("tried", "ruled_out") for i in r["ids"])
     if NOT_YES.match(m.get("finding", "")) and not kept:
         o.append("The plan's answer is no or not settled, and no failed attempt of this plan is on the map. If this run tested the question, draft it (record-failed-attempt) and put its ID on the route.")
+    f = m.get("finding", "")
+    if NO.match(f) and kept and not any(r["state"] == "ruled_out" for r in m["routes"]):
+        o.append("The plan's answer says no, and every failed attempt on the map is not settled. Say the same in both: \"can't tell\" in the answer, or say which part is ruled out.")
     return o
 
 

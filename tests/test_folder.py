@@ -184,3 +184,10 @@ def test_a_record_of_deepfinds_is_not_this_plans_own_failed_attempt(F, tmp_path)
 def test_the_data_and_the_rule_are_asked_for_before_a_run(F, tmp_path):
     assert "is one row one person" in start(F, tmp_path).stdout
     waits = {**MAP, "next": {**MAP["next"], "needs": "the raw file"}}; assert "one row one person" not in start(F, tmp_path, map=waits).stdout
+
+@pytest.mark.parametrize("finding, state, asks", [("No, in 291 people.", "tried", True), ("No: 0.97 (0.94 to 1.01).", "ruled_out", False), ("Can't tell: 1.03.", "tried", False), ("No clear answer: 1.03.", "tried", False)])
+def test_the_answer_and_the_draft_say_the_same(F, tmp_path, finding, state, asks):
+    """30 Dec 2026: three chats answered no and filed the draft as not settled"""
+    F.new_plan("q", "a"); i, _ = draft(F, 1, counts_against_claim="yes" if state == "ruled_out" else "unclear"); f = tmp_path / "m.json"
+    f.write_text(json.dumps({"routes": [{**MAP["routes"][0], "state": state, "ids": [i], "next": False}], "next": None, "finding": finding}))
+    assert ("Say the same in both" in run(F.top.parent, "set-map", "1", str(f)).stdout) is asks
