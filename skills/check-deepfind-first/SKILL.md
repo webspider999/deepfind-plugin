@@ -72,8 +72,9 @@ checking what already failed, then nothing until the answer.
      fold, scaling and choices of settings inside the folds. For the interval, resample the samples and refit in each resample, on one pass of
      the folds. The script times one refit and then does as many as fit in 90 seconds, 200 at most, and prints how many; under 100, it says the
      interval is rough. It holds the rule as one `verdict` function, runs that on made-up numbers first and stops if one comes out wrong. Try few settings inside the folds (three or four), so that more refits fit. Use every core. Never run it once to look and again to report.
-4. **Read the result by `fails_if`.** The gain reaches the target and the whole interval is above 0: met. The whole interval is below the
-   target: failed. Anything else: not settled, which is kept as a failed attempt marked `unclear`. The script's `verdict` function says which ("One rule, written as code"),
+4. **Read the result by `fails_if`.** A goal to reach ("raise accuracy by 1 point"): the gain reaches the target and the whole interval is above 0: met, and `only_just` when the interval also holds
+   values below the target. A claim with a size in it ("at least 10 points more often"): yes only when the whole interval is at or beyond that size, and say in either case whether there is any
+   gap at all. For both, the whole interval below the target: failed. Anything else: not settled, which is kept as a failed attempt marked `unclear`. The script's `verdict` function says which ("One rule, written as code"),
    and nobody changes its answer afterwards.
    A yes-or-no question tested by a rule fixed before is an attempt, also when it is about the world and not a way to a goal, and when nobody hoped for
    either answer: "no" is failed, "can't tell" is not settled. It is never "fact-finding".
@@ -105,7 +106,8 @@ could not check is named in the answer.
 give two answers. A result that was already there before the rule (a published figure, a file you had read) is said to be so. A check you add or change after seeing the
 result is marked "added after the result" wherever it is named, and decides nothing. Four more things are settled in it:
 - **Can each answer come out at all?** Try the rule on made-up data, or work it out: with no effect, how often would it say "no", and with the smallest effect that matters, how often "yes"? If an
-  answer is almost out of reach, say so to the person before the run and change the rule or the data, not after.
+  answer is almost out of reach, say so to the person before the run and change the rule or the data, not after. **Tell the person both, before the result:** the rule, in a sentence or two, and how
+  often each answer would come out. Under 80 in 100, say that the run may well not settle it; never that the data are enough.
 - **One thing whose answer is already known** goes through the same steps first (a planted effect, shuffled labels, a link nobody doubts). If it does not come out right, the result is not used.
 - **What a side check may do:** for each one, whether its middle figure or its whole interval is read, and what then turns the main result into "can't tell". It works the same way on a yes
   as on a no. "If a check leaves room, it is can't tell" is not enough: say what leaving room is, in figures.
@@ -133,7 +135,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.21 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.22 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -333,7 +335,7 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
      people it was fitted on. If refitting 10,000 times takes too long, refit
      fewer times and say how many. Then fix before the run what each outcome means:
      the gain reaches the target and the whole interval is above 0: met, and if the interval also holds values below the target, say
-     so in the route's `why` (the gain is real here, its size is not sure); the whole interval is below the target: failed; anything
+     so in `only_just` (the gain is real here, its size is not sure); for a claim with a size in it, yes only when the whole interval is at or beyond that size; the whole interval is below the target: failed; anything
      else, such as an interval that holds both 0 and the target: not settled.
    - **needs**, only when it cannot run now: what is missing (a data file that could not be fetched, access). The card says so.
    - **When they gave no target** ("does X beat Y?"): the question is whether there is any gain. Name the smallest gain that would matter to

@@ -328,3 +328,10 @@ def test_the_rule_decides_and_treats_a_yes_and_a_no_alike(F):
     assert "the rule fixed before the run" in r and "the rule fixed before the run" in a and "has its own rule and its own answer" in k and "the route is no longer" not in k
     assert all("cannot give `yes`" in t for t in (r, a)) and "never gives a no" in k and "write `unclear` if they differ" in a
     for t in (k, r, a): assert "or with one fair change" not in t and "or one fair change in what" not in t
+
+def test_what_the_first_live_run_of_the_one_rule_showed(F):
+    """31 Dec 2026: the rule, taken from this guide, called a gap of 10 (0.5 to 19) a yes to "at least 10 points". The person was told the data were enough "either way" when a no would come out in 37 to
+    66 of 100 made-up runs, and never saw the rule in the chat"""
+    k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split())
+    assert k.count("yes only when the whole interval is at or beyond that size") == 2
+    for w in ("Tell the person both, before the result:", "never that the data are enough", "`only_just` when the interval also holds values below the target"): assert w in k, w
