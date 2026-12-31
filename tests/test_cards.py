@@ -295,7 +295,7 @@ def test_one_draft_per_idea_and_a_narrow_no_is_unclear():
     k = (ROOT / "skills/check-deepfind-first/SKILL.md").read_text()
     assert "One run can test several ideas." in r and "are three drafts and three routes on the map" in r
     assert "lets you start one only when the person asks" in r and "a separate agent can write it instead if they say so" in r
-    assert "say in the outcome how narrow it is and what flips it" in r and "turns into \"can't tell\": give both numbers" in a
+    assert "say in the outcome how narrow it is and what flips it" in r and "goes in the outcome with both numbers" in a
     assert "short-slug\", \"records\"" not in k and "whole words a stranger understands" in k
 
 @pytest.mark.parametrize("said, offered", [("Change -0.04.\nThe agent that ran the attempt wrote this record.", True), ("The AI agent that ran the analysis also wrote it.", True), ("Written by the agent that ran the attempt.", True), ("Change -0.04. A separate agent read the files.", False)])
@@ -316,4 +316,15 @@ def test_what_reading_fifty_chats_in_full_showed(F):
     """30 Dec 2026: rules under which no "no" could come out, sources that blank weak results or tag wrongly, two verdicts for one result, DeepFind used and not named"""
     one = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split())
     for w in ("Can each answer come out at all?", "One thing whose answer is already known", "Get one real file of each source before you write the plan", "leave every weak result blank",
-              "One verdict, the same everywhere", "Say what DeepFind gave", "When the failed attempt is theirs"): assert w in one, w
+              "the card and the draft all give it", "Say what DeepFind gave", "When the failed attempt is theirs"): assert w in one, w
+
+def test_the_rule_decides_and_treats_a_yes_and_a_no_alike(F):
+    """31 Dec 2026: a plan judged a small group by its middle figure in a table and by its interval in the sentence below. The rule said no, the draft can't tell. The guides also let "one fair change"
+    turn a no, never a yes: at least five older results went from no to can't tell, none from yes"""
+    k, r, a = (" ".join((ROOT / x).read_text().split()) for x in ("skills/check-deepfind-first/SKILL.md", "skills/record-failed-attempt/SKILL.md", "agents/failure-curator.md"))
+    for w in ("One rule, written as code.", "It works the same way on a yes as on a no", "The rule's answer is the answer,", "turns neither a yes nor a no", "whether its middle figure or its whole interval is read"): assert w in k, w
+    assert "its answer decides" in r and "its answer decides" in a and "you do not change it" in a
+    # a separate reader found these the same day: the curator never got the rule, and a check could undo a yes but not a no
+    assert "the rule fixed before the run" in r and "the rule fixed before the run" in a and "has its own rule and its own answer" in k and "the route is no longer" not in k
+    assert all("cannot give `yes`" in t for t in (r, a)) and "never gives a no" in k and "write `unclear` if they differ" in a
+    for t in (k, r, a): assert "or with one fair change" not in t and "or one fair change in what" not in t

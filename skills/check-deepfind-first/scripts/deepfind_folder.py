@@ -61,8 +61,9 @@ class Problem(Exception):
 
 def known_words(r):
     """what a met route's line says about earlier work; a map from before 0.2.6 says nothing, so it was not checked"""
-    if r["state"] != "met" or "known" not in r: return ""
-    k = r["known"]; return (f" Only just: {r['only_just']}" if r.get("only_just") else "") + f" {KNOWN[k['status']]}: {k['note']}" + (f" ({k['link']})" if k["link"] else "")
+    just = f" Only just: {r['only_just']}" if r.get("only_just") else ""
+    if r["state"] != "met" or "known" not in r: return just
+    k = r["known"]; return just + f" {KNOWN[k['status']]}: {k['note']}" + (f" ({k['link']})" if k["link"] else "")
 
 
 def now():
@@ -383,7 +384,7 @@ class Folder:
             if y["state"] == "met": y["known"] = self.known(x.get("known"), w)
             elif "known" in x: raise Problem(f"{w}: known is only for a route that met its bar")
             if x.get("only_just"):          # nobody is congratulated on a result that another fair choice undoes (29 Dec 2026)
-                if y["state"] != "met": raise Problem(f"{w}: only_just is only for a route that met its bar")
+                if y["state"] not in ("met", "ruled_out"): raise Problem(f"{w}: only_just is only for a route that met its bar or is ruled out")   # a no can be as narrow as a yes (31 Dec 2026)
                 y["only_just"] = text(x, "only_just", w, most=300)
             if y["next"] is not False:
                 if y["next"] is not True or y["state"] not in ("open", "unexplored", "tried"): raise Problem(f"{w}: next is true or false, and never on a route that is ruled out, met its bar or is fact-finding already done")
@@ -589,7 +590,7 @@ def reminders(m):
     """lines for the AI after a map is written (30 Dec 2026: 4 of 33 chats fixed no rule first, 4 ended in "no" or "can't tell" and kept nothing)"""
     o = []; p = m.get("next")
     if p and not p.get("needs"):
-        o.append("Before it runs: is one row one person, do the labels fit the data, does fails_if say how the interval is worked out, can each answer come out at all, and does something with a known answer come out right first? A check added after the result is marked so.")
+        o.append("Before it runs: is one row one person, do the labels fit the data, does fails_if say how the interval is worked out, is the whole rule one function that came out right on made-up numbers, side checks on a yes and on a no alike, can each answer come out at all, and does something with a known answer come out right first? A check added after the result is marked so.")
     kept = any(DRAFT_ID.match(i) for r in m["routes"] if r["state"] in ("tried", "ruled_out") for i in r["ids"])
     if NOT_YES.match(m.get("finding", "")) and not kept:
         o.append("The plan's answer is no or not settled, and no failed attempt of this plan is on the map. If this run tested the question, draft it (record-failed-attempt) and put its ID on the route.")

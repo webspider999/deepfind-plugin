@@ -44,7 +44,8 @@ its file. Give the curator that path, and never make up an ID or a path yourself
 one with `new-plan` first. Never delete the file or undo it when a run is reset.
 
 If the plan already holds a failed attempt with the same claim, setup and method, do not write a second one: tell the
-curator to read it with the new run's files and add the new run to it.
+curator to read it with the new run's files and add the new run to it, also when the new run met its bar: two runs that differ are
+not settled, and the draft becomes `unclear`.
 
 Then update the plan's map with the attempt's draft ID, through the script's `set-map`: an attempt marked `yes` rules its route out as
 tested; one marked `unclear` or `no` goes under "Tried, not settled".
@@ -52,8 +53,8 @@ tested; one marked `unclear` or `no` goes under "Tried, not settled".
 ## Who writes the draft
 
 Not you, the agent that ran the attempt. Start the `failure-curator` agent (this plugin's) with only the attempt's own
-files: the change that was tried (its diff or commit), the run's log or output, the run's notes, and this skill, and with
-the full path to write the draft to. It reads those, writes the draft, and stops. Do not edit its claim, outcome or
+files: the rule fixed before the run (the plan's `fails_if`, and the script that holds it), the change that was tried (its diff or commit), the run's log or output, the run's notes, and this
+skill, and with the full path to write the draft to. It reads those, writes the draft, and stops. Do not edit its claim, outcome or
 answer; if you think it is wrong, say so to the person beside the draft. A curator that has not seen your reasoning cannot carry your hopes for the idea into the record.
 
 When the curator has written it, run the folder script's `check`: the curator cannot run anything, and `check` says what in the file
@@ -94,7 +95,7 @@ Write one JSON object in DeepFind's format 0.1
       "transferability": "Only this dataset and this setting were tried."
     },
     "files_read": ["change.diff", "run.log", "result.json"],
-    "curator": "deepfind plugin 0.2.20"
+    "curator": "deepfind plugin 0.2.21"
   }
 }
 ```
@@ -111,8 +112,10 @@ Write one JSON object in DeepFind's format 0.1
   Noise is counted over the samples, not over repeated splits or seeds on the same samples: 100 repeats of cross-validation
   on 150 flowers are still 150 flowers. `yes` needs an interval over the samples that leaves the claimed effect out. If it holds
   the claimed effect, or was not measured, write `unclear` and say which.
-  A "no" that turns into "can't tell" in a check planned before the run, or with one fair change in what is counted, is `unclear`: say in the outcome how narrow
-  it is and what flips it. A check added or changed after the result was seen is named as such, and never makes a `yes`.
+  **Where a rule was fixed before the run, its answer decides:** "no" is `yes` here (it counts against the claim), "can't tell" is `unclear`. A side check changes that only as the rule itself
+  says. A rule that measured no noise over the samples cannot give `yes`. One other fair way of counting, thought of after the result, does not change the answer: say in the outcome how narrow it
+  is and what flips it, with both numbers, and call it "only just" (also when the interval's edge lies on the bar). A check added or changed after the result was seen is named as such, and
+  never makes a `yes`. If the plan says two things that disagree, it is `unclear`, and the summary says what each gave. If no rule was fixed before the result, say so in the outcome.
 - `transferability.scope`: `broad`, `setup_bound` (tied to this setup: model, dose, protocol, software), `sample_bound`
   (tied to this sample or dataset) or `unknown`. When only one dataset and one setup were tried, both hold: choose
   `sample_bound`, and name the setup in `does_not_apply_when`, so that attempts of one plan are labelled alike.
