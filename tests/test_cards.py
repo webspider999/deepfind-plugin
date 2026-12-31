@@ -335,3 +335,15 @@ def test_what_the_first_live_run_of_the_one_rule_showed(F):
     k = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split())
     assert k.count("yes only when the whole interval is at or beyond that size") == 2
     for w in ("Tell the person both, before the result:", "never that the data are enough", "`only_just` when the interval also holds values below the target"): assert w in k, w
+
+def test_a_plain_please_check_this_starts_the_plugin(F):
+    """31 Dec 2026: "Can you check something on ClinicalTrials.gov for me? A colleague says ..." opened the general analysis skill alone: no rule first, no draft of the no, no card"""
+    d = next(l for l in (ROOT / "skills/check-deepfind-first/SKILL.md").read_text().splitlines() if l.startswith("description: "))[13:]
+    for w in ("test, check, count,", "what a colleague says is right", "can you check something for me?", "beside any other analysis skill"): assert w in d, w
+    assert len(d) <= 1024      # longer ones are refused or cut
+
+def test_every_skill_and_agent_header_reads_as_strict_yaml():
+    """31 Dec 2026: a ": " inside the description made the header invalid. Claude reads it loosely, a strict reader drops the skill"""
+    import yaml
+    for f in [*(ROOT / "skills").glob("*/SKILL.md"), *(ROOT / "agents").glob("*.md")]:
+        h = yaml.safe_load(f.read_text().split("---\n")[1]); assert h["name"] and isinstance(h["description"], str) and len(h["description"]) <= 1024, f
