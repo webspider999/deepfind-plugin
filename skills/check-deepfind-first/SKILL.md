@@ -87,7 +87,7 @@ checking what already failed, then nothing until the answer.
 6. **In one command:** `set-map` with the route's new state, `finding` and `next` (null when the question is answered), `&&` `check`, `&&` the card (`deepfind_cards.py plan <number>`, with
    `--page` in a cloud session). Then show the card as "The next experiment" says, and publish it once, here, not before the run.
 7. **Reply:** "Answer:" and what the run found, in two or three sentences with its numbers, how many refits the interval rests on, and what it does
-   not show, and any choice you made for them (a cut-off, a measure); the checked report; one line that the failed attempt is on the card, waiting for their check. Offer the longer run only
+   not show, any choice you made for them (a cut-off, a measure), how many rows were left out and why, and for another measure that points the other way its number with its interval; the checked report; one line that the failed attempt is on the card, waiting for their check. Offer the longer run only
    when the interval left the question open.
 
 **Check the data before the question,** on every path, before any outcome is looked at:
@@ -104,20 +104,23 @@ could not check is named in the answer.
 
 **The rule comes first, and stays.** Write it down before the result, with how the interval is worked out (the method, and whether models are refitted): two usual ways can
 give two answers. A result that was already there before the rule (a published figure, a file you had read) is said to be so. A check you add or change after seeing the
-result is marked "added after the result" wherever it is named, and decides nothing. Four more things are settled in it:
+result is marked "added after the result" wherever it is named, and decides nothing. Five more things are settled in it:
 - **Can each answer come out at all?** Try the rule on made-up data, or work it out: with no effect, how often would it say "no", and with the smallest effect that matters, how often "yes"? If an
-  answer is almost out of reach, say so to the person before the run and change the rule or the data, not after. **Tell the person both, before the result:** the rule, in a sentence or two, and how
-  often each answer would come out. Under 80 in 100, say that the run may well not settle it; never that the data are enough.
+  answer is almost out of reach, say so to the person before the run and change the rule or the data, not after. **Tell the person both, before the result:** the rule, in two or three sentences, with every
+  side check that can turn the answer, and how often a clear no and a clear yes would each come out, for each question they asked. Under 80 in 100, say that the run may well not settle it; never that the data are enough.
 - **One thing whose answer is already known** goes through the same steps first (a planted effect, shuffled labels, a link nobody doubts). If it does not come out right, the result is not used.
 - **What a side check may do:** for each one, whether its middle figure or its whole interval is read, and what then turns the main result into "can't tell". It works the same way on a yes
   as on a no. "If a check leaves room, it is can't tell" is not enough: say what leaving room is, in figures.
+- **Which measure answers their words.** Where a claim can be measured in more than one usual way (the average or the typical size, a share or a count, by trial or by sponsor), say which one the rule
+  reads and why it fits what they said, and make the other a side check now. A real run read "fewer people" by typical size, found no drop, and saw only afterwards that the average had fallen by 30%.
 - **One rule, written as code.** Put all of it in one function, `verdict(...)`, that takes the run's numbers and returns yes, no or can't tell, and run it before the data are opened on made-up numbers:
   a clear yes, a clear no, one in between, and for each side check a yes and a no that it should turn. If an answer is not what the plan's words say, the plan holds two rules: mend it now. A real
   plan judged a small group by its middle figure in a table and by its interval in the sentence below, and only the result showed it.
 
 **The rule's answer is the answer,** and the answer, the card and the draft all give it: yes, no or can't tell. Nobody changes it afterwards, not you, not the agent that writes the draft; only the person can, and it is noted as their decision. One other
 fair way of counting, thought of after the result, turns neither a yes nor a no: say it beside the answer, with its number, and call the answer "only just". What you think of the rule is a sentence of
-its own, for the person. Two things alone undo a verdict: a fault in the data or the code (mend it, say so, run again, or drop the run), and a plan that turns out to say two things. Then it is
+its own, for the person. An answer is also "only just" when an edge of the interval, in the main result or in a side check, lies closer to the line it had to clear than a tenth of that interval's
+width: a no up to 14.5 where 15 was claimed. Say so in the reply, on the card and in the draft. Two things alone undo a verdict: a fault in the data or the code (mend it, say so, run again, or drop the run), and a plan that turns out to say two things. Then it is
 "can't tell", and the first line says what each would have given. A rule that measures no noise over the samples never gives a no. With no rule before the result, say so in the answer: one written
 afterwards is no rule.
 
@@ -135,7 +138,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.23 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.24 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
@@ -308,7 +311,7 @@ It goes on the plan's card, which marks it as proposed by their AI and not from 
      `{"status": "reported | not_found | not_checked", "note": "who reported what, in one or two sentences", "link": "https://..."}`.
      `reported` needs a link to a paper you opened. `not_found` says what you searched; it never means new. Use `not_checked` only
      when you could not search. Never call a result a discovery, new or the first.
-     **When it only just met it,** or only just failed (a route ruled out by this plan's own attempt), give `only_just` too: one sentence on what would undo it (the interval's edge lies on the bar, or
+     **When it only just met it,** or only just failed (a route ruled out by this plan's own attempt), give `only_just` too: one sentence on what would undo it (the interval's edge lies on the bar or within a tenth of its width from it, or
      one other fair way of doing the same step misses it), with that number. The card then says "only just met its bar" and
      congratulates nobody. Look for this before you mark any route met or ruled out. It never changes the state: the rule does that.
    - **Fact-finding, not an attempt** (`check_done`): a run with no yes or no to it, that only gathers facts, and tries no way of reaching the goal: which samples are missed, how

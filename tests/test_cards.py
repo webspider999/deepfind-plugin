@@ -347,3 +347,11 @@ def test_every_skill_and_agent_header_reads_as_strict_yaml():
     import yaml
     for f in [*(ROOT / "skills").glob("*/SKILL.md"), *(ROOT / "agents").glob("*.md")]:
         h = yaml.safe_load(f.read_text().split("---\n")[1]); assert h["name"] and isinstance(h["description"], str) and len(h["description"]) <= 1024, f
+
+
+def test_the_guide_asks_for_the_measure_the_side_checks_and_a_narrow_answer():
+    # two live chats on 0.2.23, 31 Dec 2026: side checks and the chance of a yes untold, a no up to 14.5 of 15 not called narrow, a no that the average undid
+    root = Path(__file__).parents[1]; k = " ".join((root / "skills/check-deepfind-first/SKILL.md").read_text().split())
+    for w in ("with every side check that can turn the answer", "a clear no and a clear yes would each come out", "Which measure answers their words", "make the other a side check now",
+              "than a tenth of that interval's width", "how many rows were left out and why"): assert w in k, w
+    assert "than a tenth of its width" in " ".join((root / "agents/failure-curator.md").read_text().split())

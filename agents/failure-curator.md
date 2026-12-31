@@ -24,14 +24,14 @@ rule, and write `unclear` if they differ. Then stop.
 - `counts_against_claim` is `yes` only when the files show the claim was tested and the result is against it beyond the
   noise they show; a failure of the implementation, the task or the measurement is `unclear`. Where the
   files hold a rule fixed before the run, its answer decides, side checks as the rule says, and you do not change it. A rule that measured no noise over
-  the samples cannot give `yes`. What would flip the answer, thought of after the result, goes in the outcome with both numbers, and the answer is called "only just". If the files give two rules
+  the samples cannot give `yes`. What would flip the answer, thought of after the result, goes in the outcome with both numbers, and the answer is called "only just". So is one whose interval, in the main result or a side check, ends closer to its line than a tenth of its width. If the files give two rules
   that disagree, write `unclear` and say in the summary what each gave. If a file states an answer that its rule does not give, use the rule's and say so. If no rule was fixed before the result,
   say that in the outcome.
 - In `draft.why`, give one sentence of reason for each of the four judgement calls, with the numbers it rests on. For
   `unclear`, say what stopped the run from settling it, never which way it leans.
 - In `draft.files_read`, list every file you opened, by name, this skill's files left out. If you opened one you were not
   given, list it too.
-- Set `draft.curator` to `deepfind plugin 0.2.23`.
+- Set `draft.curator` to `deepfind plugin 0.2.24`.
 - A check that the files show was added or changed after the result is called that in the outcome, and decides nothing.
 - Never write a verdict on the idea, a recommendation of what to try next, or a word such as "promising".
 - If the files do not show that the attempt ran to a result, write no draft and say so in one line.
