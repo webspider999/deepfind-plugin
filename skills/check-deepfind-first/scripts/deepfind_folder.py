@@ -590,7 +590,7 @@ def reminders(m):
     """lines for the AI after a map is written (30 Dec 2026: 4 of 33 chats fixed no rule first, 4 ended in "no" or "can't tell" and kept nothing)"""
     o = []; p = m.get("next")
     if p and not p.get("needs"):
-        o.append("Before it runs: is one row one person, do the labels fit the data, does fails_if say how the interval is worked out, is the whole rule one function that came out right on made-up numbers, side checks on a yes and on a no alike, can each answer come out at all, and does something with a known answer come out right first? A check added after the result is marked so.")
+        o.append("Before it runs: is one row one person, do the labels fit the data, does fails_if say how the interval is worked out, is the whole rule one function that came out right on made-up numbers, side checks on a yes and on a no alike, has the person been told that rule and how often each answer would come out, can each answer come out at all, and does something with a known answer come out right first? A check added after the result is marked so.")
     kept = any(DRAFT_ID.match(i) for r in m["routes"] if r["state"] in ("tried", "ruled_out") for i in r["ids"])
     if NOT_YES.match(m.get("finding", "")) and not kept:
         o.append("The plan's answer is no or not settled, and no failed attempt of this plan is on the map. If this run tested the question, draft it (record-failed-attempt) and put its ID on the route.")
