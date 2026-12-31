@@ -304,3 +304,10 @@ def test_the_ai_is_reminded_to_offer_the_separate_agent(F, tmp_path, capsys, sai
     d = template(); d["outcome"]["description"] = said; i, f = F.new_draft(1, "a"); f.write_text(json.dumps(d))
     out = tmp_path / "c.html"; assert dc.main(["plan", "1", "--page", str(out), "--root", str(F.top.parent)]) == 0
     t = capsys.readouterr().out; assert ("separate agent" in t) is offered and (i in t) is offered
+
+def test_what_wave_two_missed_is_in_the_skills(F):
+    """30 Dec 2026, 33 research chats: no card for reviews and planning, "don't keep this in memory" read as no card, faulty tables used as people, checks built after the result"""
+    k, r = ((ROOT / "skills" / x / "SKILL.md").read_text() for x in ("check-deepfind-first", "record-failed-attempt")); one = " ".join(k.split())
+    for w in ("figures you pool, count or simulate yourself", "with its plan and its card, but nothing is run", "that is about what you remember of them between chats",
+              "Is a row one person", "recorded sex against the sex genes", "how the interval is worked out", 'marked "added after the result"'): assert w in one, w
+    assert "from trials you pooled" in r and "never makes a `yes`" in r
