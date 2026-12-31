@@ -311,3 +311,9 @@ def test_what_wave_two_missed_is_in_the_skills(F):
     for w in ("figures you pool, count or simulate yourself", "with its plan and its card, but nothing is run", "that is about what you remember of them between chats",
               "Is a row one person", "recorded sex against the sex genes", "how the interval is worked out", 'marked "added after the result"'): assert w in one, w
     assert "from trials you pooled" in r and "never makes a `yes`" in r
+
+def test_what_reading_fifty_chats_in_full_showed(F):
+    """30 Dec 2026: rules under which no "no" could come out, sources that blank weak results or tag wrongly, two verdicts for one result, DeepFind used and not named"""
+    one = " ".join((ROOT / "skills/check-deepfind-first/SKILL.md").read_text().split())
+    for w in ("Can each answer come out at all?", "One thing whose answer is already known", "Get one real file of each source before you write the plan", "leave every weak result blank",
+              "One verdict, the same everywhere", "Say what DeepFind gave", "When the failed attempt is theirs"): assert w in one, w

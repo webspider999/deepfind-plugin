@@ -92,13 +92,29 @@ checking what already failed, then nothing until the answer.
 - **Is a row one person** (or one sample, one trial)? Count rows, people and repeats, and look for rows that mix several. Do the counts match the paper or page the data came from?
 - **Do the labels fit the data?** Where both can be seen, compare them: recorded sex against the sex genes, age against birth year, a group's size against the paper's.
 - What stands for missing, refused or too low to measure, and is a zero really zero?
+- **Get one real file of each source before you write the plan,** and try a lookup on something with a weak result as well as a strong one: some services leave every weak result
+  blank, and that looks like missing data.
+- **Trust no source's own tag or filter until you have read a few of its hits and searched for something you know should be there** (ClinicalTrials.gov files phone-app trials under the
+  gene APP, and "Alzheimer" misses entries that write "Alzheimer's").
 
 If something does not fit, stop and tell the person before any result: say what, in how many rows, and what it would spoil. Do not repair it by guessing. A fault you
 could not check is named in the answer.
 
 **The rule comes first, and stays.** Write it down before the result, with how the interval is worked out (the method, and whether models are refitted): two usual ways can
 give two answers. A result that was already there before the rule (a published figure, a file you had read) is said to be so. A check you add or change after seeing the
-result is marked "added after the result" wherever it is named, and decides nothing.
+result is marked "added after the result" wherever it is named, and decides nothing. Three more things are settled in it:
+- **Can each answer come out at all?** Try the rule on made-up data, or work it out: with no effect, how often would it say "no", and with the smallest effect that matters, how often "yes"? If an
+  answer is almost out of reach, say so to the person before the run and change the rule or the data, not after.
+- **One thing whose answer is already known** goes through the same steps first (a planted effect, shuffled labels, a link nobody doubts). If it does not come out right, the result is not used.
+- **What a side check may do:** which of them turns a yes or a no into "can't tell", whichever way the main result goes.
+
+**One verdict, the same everywhere.** The answer, the card and the draft say the same word: yes, no or can't tell. If a draft is filed as `unclear` where the rule said "no", the answer
+says "can't tell" too, and why. What the rule said and what you think of it are two sentences, never two verdicts.
+
+**Say what DeepFind gave,** in one line, also when it gave nothing: which records you used, or that its list named none that bears on this. For Alzheimer's disease and dementia that means its own list was
+read, every part of it, not only the one on methods.
+
+**When the failed attempt is theirs** ("our trial found nothing, how do we write it up?"), answer first, then offer once to keep it as a failed attempt (the add-failed-attempt skill).
 
 **Before you send the reply, see that all four are there:** the plan, the result kept in it (or the route met), the report checked or the line that no listed
 record bears on this, and the card. In a long run these are what gets lost. If one is missing, do it now. If it cannot be done, say in the reply which one
@@ -106,7 +122,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.19 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.20 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."

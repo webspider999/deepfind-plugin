@@ -28,7 +28,7 @@ together. Then stop.
   `unclear`, say what stopped the run from settling it, never which way it leans.
 - In `draft.files_read`, list every file you opened, by name, this skill's files left out. If you opened one you were not
   given, list it too.
-- Set `draft.curator` to `deepfind plugin 0.2.19`.
+- Set `draft.curator` to `deepfind plugin 0.2.20`.
 - A check that the files show was added or changed after the result is called that in the outcome, and decides nothing.
 - Never write a verdict on the idea, a recommendation of what to try next, or a word such as "promising".
 - If the files do not show that the attempt ran to a result, write no draft and say so in one line.
