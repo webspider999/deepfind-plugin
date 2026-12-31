@@ -1,6 +1,6 @@
 ---
 name: check-deepfind-first
-description: Use when someone asks to test, analyse, compare, model, simulate, review, audit, pool, tune or plan something in research, data analysis or machine learning, even in one casual sentence and without naming DeepFind, and when they ask whether an idea, treatment or method was tried, failed or is a known problem. Use it before running any experiment, training run or trial, and before proposing one, also when they say to start clean or use no memory: DeepFind's records are public trials and studies, not their past work. Reads this project's own failed attempts, then DeepFind's records, reports every record that bears on it with its ID, and keeps the plan, its results and the next experiment on one card.
+description: Use when someone asks to test, check, count, analyse, compare, model, simulate, review, audit, pool, tune or plan something in research, data analysis or machine learning, or whether a hunch, a claim or what a colleague says is right ("can you check something for me?", "is it true that ...?"), even in one casual sentence and without naming DeepFind, and when they ask whether an idea, treatment or method was tried, failed or is a known problem. Open it before the first count or query, beside any other analysis skill. That one does the sums, this one fixes the rule first and keeps the result. Use it before any experiment, training run or trial, and before proposing one, also when they say to start clean or use no memory, because DeepFind's records are public trials and studies, not their past work. Reads this project's own failed attempts, then DeepFind's records, reports every record that bears on it with its ID, and keeps the plan, its results and the next experiment on one card.
 ---
 
 # Check before you try something, then plan the next
@@ -135,7 +135,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.22 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.23 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
