@@ -353,5 +353,6 @@ def test_the_guide_asks_for_the_measure_the_side_checks_and_a_narrow_answer():
     # two live chats on 0.2.23, 31 Dec 2026: side checks and the chance of a yes untold, a no up to 14.5 of 15 not called narrow, a no that the average undid
     root = Path(__file__).parents[1]; k = " ".join((root / "skills/check-deepfind-first/SKILL.md").read_text().split())
     for w in ("with every side check that can turn the answer", "a clear no and a clear yes would each come out", "Which measure answers their words", "make the other a side check now",
-              "than a tenth of that interval's width", "how many rows were left out and why"): assert w in k, w
+              "than a tenth of that interval's width", "how many rows were left out and why (a number for each reason)",
+              "That is a second answer", "The reply opens with the answer to what they asked"): assert w in k, w   # 0.2.24 opened with "they do take longer", a test nobody had been told of
     assert "than a tenth of its width" in " ".join((root / "agents/failure-curator.md").read_text().split())
