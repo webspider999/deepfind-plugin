@@ -74,7 +74,8 @@ checking what already failed, then nothing until the answer.
      interval is rough. It holds the rule as one `verdict` function, runs that on made-up numbers first and stops if one comes out wrong. Try few settings inside the folds (three or four), so that more refits fit. Use every core. Never run it once to look and again to report.
 4. **Read the result by `fails_if`.** A goal to reach ("raise accuracy by 1 point"): the gain reaches the target and the whole interval is above 0: met, and `only_just` when the interval also holds
    values below the target. A claim with a size in it ("at least 10 points more often"): yes only when the whole interval is at or beyond that size, and say in either case whether there is any
-   gap at all. For both, the whole interval below the target: failed. Anything else: not settled, which is kept as a failed attempt marked `unclear`. The script's `verdict` function says which ("One rule, written as code"),
+   gap at all. That is a second answer: it has its own line in the rule, with the same side checks, and is told before the result too. The reply opens with the answer to what they asked, and
+   calls the second one firm only when every side check, missing rows counted both ways included, keeps it. For both, the whole interval below the target: failed. Anything else: not settled, which is kept as a failed attempt marked `unclear`. The script's `verdict` function says which ("One rule, written as code"),
    and nobody changes its answer afterwards.
    A yes-or-no question tested by a rule fixed before is an attempt, also when it is about the world and not a way to a goal, and when nobody hoped for
    either answer: "no" is failed, "can't tell" is not settled. It is never "fact-finding".
@@ -87,7 +88,7 @@ checking what already failed, then nothing until the answer.
 6. **In one command:** `set-map` with the route's new state, `finding` and `next` (null when the question is answered), `&&` `check`, `&&` the card (`deepfind_cards.py plan <number>`, with
    `--page` in a cloud session). Then show the card as "The next experiment" says, and publish it once, here, not before the run.
 7. **Reply:** "Answer:" and what the run found, in two or three sentences with its numbers, how many refits the interval rests on, and what it does
-   not show, any choice you made for them (a cut-off, a measure), how many rows were left out and why, and for another measure that points the other way its number with its interval; the checked report; one line that the failed attempt is on the card, waiting for their check. Offer the longer run only
+   not show, any choice you made for them (a cut-off, a measure), how many rows were left out and why (a number for each reason), and for another measure that points the other way its number with its interval; the checked report; one line that the failed attempt is on the card, waiting for their check. Offer the longer run only
    when the interval left the question open.
 
 **Check the data before the question,** on every path, before any outcome is looked at:
@@ -138,7 +139,7 @@ and why; never leave it out in silence.
 
 ## When this plugin is out of date
 
-This is version 0.2.24 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
+This is version 0.2.25 of the plugin. A search answer may name the plugin's current version (`plugin_current`). If it is newer,
 tell the person once, in one line, then carry on. In Claude Code on their own computer: "A newer DeepFind plugin is out. To get
 it: `/plugin`, Marketplaces, deepfind-plugins, Update marketplace." In the Claude app or on the web: "A newer DeepFind plugin is
 out. To get it: open Plugins in Claude and check the DeepFind marketplace for updates, then start a new chat."
